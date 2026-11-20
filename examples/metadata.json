@@ -1,0 +1,16 @@
+[
+  {
+    "name": "orders",
+    "schema": {
+      "id": "INTEGER",
+      "day": "TEXT",
+      "amount": "INTEGER",
+      "version": "INTEGER",
+      "deleted": "INTEGER"
+    },
+    "owner": "commerce-example",
+    "description": "Synthetic example only",
+    "source": "examples/orders.json",
+    "observed_at": "synthetic fixture"
+  }
+]

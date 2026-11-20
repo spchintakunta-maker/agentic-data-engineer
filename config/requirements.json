@@ -1,0 +1,286 @@
+[
+  {
+    "id": "R01",
+    "requirement": "Complete specialist hierarchy",
+    "status": "Implemented",
+    "files": [
+      "config/agents.json",
+      "docs/AGENT_CATALOG.md"
+    ],
+    "tests": "ToolTests.test_all_agent_tools_and_skills_exist"
+  },
+  {
+    "id": "R02",
+    "requirement": "Scoped skill loading",
+    "status": "Implemented",
+    "files": [
+      "ade/runtime.py",
+      "scripts/build_catalog.py"
+    ],
+    "tests": "StateTests.test_packet_scopes_skills"
+  },
+  {
+    "id": "R03",
+    "requirement": "Adaptive coordinator and profiles",
+    "status": "Implemented; heuristic initial routing",
+    "files": [
+      "ade/store.py",
+      "ade/service.py"
+    ],
+    "tests": "StateTests.test_route_and_restart; StateTests.test_direct_specialist_retains_gates"
+  },
+  {
+    "id": "R04",
+    "requirement": "Architect section ownership",
+    "status": "Implemented contracts and sequential coordination",
+    "files": [
+      "agents/architect-agent.md",
+      "config/workflow.json"
+    ],
+    "tests": "ToolTests.test_every_profile_has_mandatory_stages"
+  },
+  {
+    "id": "R05",
+    "requirement": "Code and metadata discovery separation",
+    "status": "Implemented",
+    "files": [
+      "ade/tools.py"
+    ],
+    "tests": "ExtendedTests.test_metadata_discovery_has_no_source_read; ToolTests.test_metadata_rejects_rows"
+  },
+  {
+    "id": "R06",
+    "requirement": "Generated code and configuration files",
+    "status": "Implemented project workspace",
+    "files": [
+      "ade/tools.py",
+      "ade/export.py"
+    ],
+    "tests": "ExtendedTests.test_workspace_write_read_syntax_and_history; ExtendedTests.test_export_preserves_actual_generated_files"
+  },
+  {
+    "id": "R07",
+    "requirement": "Schema/data/cross-table validation roles",
+    "status": "Implemented roles and bounded generic checks",
+    "files": [
+      "ade/checks.py",
+      "agents/schema-validation-agent.md",
+      "agents/cross-table-validation-agent.md"
+    ],
+    "tests": "CheckTests.test_quality_detects_duplicates_and_orphans"
+  },
+  {
+    "id": "R08",
+    "requirement": "Repeated incremental and recovery checks",
+    "status": "Implemented synthetic SQLite contract",
+    "files": [
+      "ade/checks.py"
+    ],
+    "tests": "CheckTests.test_real_multirun_suite; ExtendedTests.test_completed_fixture_snapshots_are_immutable"
+  },
+  {
+    "id": "R09",
+    "requirement": "Tests can detect defects",
+    "status": "Implemented selected mutation checks",
+    "files": [
+      "tests/test_workbench.py"
+    ],
+    "tests": "CheckTests.test_mutation_insert_only_fails; CheckTests.test_mutation_missing_version_guard_fails"
+  },
+  {
+    "id": "R10",
+    "requirement": "Per-agent evaluation and bounded revisions",
+    "status": "Implemented; semantic quality not broadly validated",
+    "files": [
+      "ade/runtime.py",
+      "evals/cases.json"
+    ],
+    "tests": "ExtendedTests.test_revision_budget_stops_at_three"
+  },
+  {
+    "id": "R11",
+    "requirement": "Project dashboard and agent statuses",
+    "status": "Implemented",
+    "files": [
+      "web/app.js",
+      "ade/server.py"
+    ],
+    "tests": "HTTPTests.test_static_ui; manual browser verification"
+  },
+  {
+    "id": "R12",
+    "requirement": "CLI and UI share questions and answers",
+    "status": "Implemented",
+    "files": [
+      "ade/service.py",
+      "web/app.js"
+    ],
+    "tests": "HTTPTests.test_ui_cli_share_state; StateTests.test_single_answer_and_memory"
+  },
+  {
+    "id": "R13",
+    "requirement": "Chunked anchored draft review",
+    "status": "Implemented",
+    "files": [
+      "ade/store.py",
+      "web/app.js"
+    ],
+    "tests": "StateTests.test_review_batch_is_inert_until_submit; ExtendedTests.test_unicode_review_offsets"
+  },
+  {
+    "id": "R14",
+    "requirement": "Submit batch then revise",
+    "status": "Implemented",
+    "files": [
+      "ade/store.py",
+      "ade/runtime.py"
+    ],
+    "tests": "StateTests.test_feedback_requires_response_and_human_resolution"
+  },
+  {
+    "id": "R15",
+    "requirement": "Exact-version approval and invalidation",
+    "status": "Implemented conservative invalidation",
+    "files": [
+      "ade/store.py"
+    ],
+    "tests": "StateTests.test_change_invalidates_gate_and_downstream; StateTests.test_review_same_text_new_version_is_stale"
+  },
+  {
+    "id": "R16",
+    "requirement": "Human-only managed-tool approval boundary",
+    "status": "Implemented within broker; external host requires sandbox",
+    "files": [
+      "ade/tools.py",
+      "SECURITY.md"
+    ],
+    "tests": "StateTests.test_read_only_worker_cannot_approve"
+  },
+  {
+    "id": "R17",
+    "requirement": "Resumable sequential workflow",
+    "status": "Implemented",
+    "files": [
+      "ade/store.py",
+      "ade/runtime.py"
+    ],
+    "tests": "StateTests.test_lease_and_single_worker; StateTests.test_pause_recover_invalidates_old_worker"
+  },
+  {
+    "id": "R18",
+    "requirement": "Run until human gate",
+    "status": "Implemented",
+    "files": [
+      "ade/runtime.py"
+    ],
+    "tests": "ExtendedTests.test_full_workflow_with_scripted_model_stops_at_each_gate"
+  },
+  {
+    "id": "R19",
+    "requirement": "Artifact and documentation writers",
+    "status": "Implemented contracts and runtime records",
+    "files": [
+      "agents/artifact-writer-agent.md",
+      "agents/documentation-writer-agent.md",
+      "ade/store.py"
+    ],
+    "tests": "catalog validation; StateTests.test_provider_scripted_loop_and_evidence"
+  },
+  {
+    "id": "R20",
+    "requirement": "Project memory and approved lessons",
+    "status": "Implemented exact role scope",
+    "files": [
+      "ade/store.py",
+      "docs/REVIEW_AND_MEMORY.md"
+    ],
+    "tests": "StateTests.test_scoped_lesson_promotion"
+  },
+  {
+    "id": "R21",
+    "requirement": "Harness-neutral execution",
+    "status": "Implemented JSON bridge; native clients not tested",
+    "files": [
+      "scripts/harness_bridge.py",
+      "docs/HARNESSES.md"
+    ],
+    "tests": "StateTests.test_packet_scopes_skills; StateTests.test_lease_and_single_worker"
+  },
+  {
+    "id": "R22",
+    "requirement": "Open and closed model integration",
+    "status": "Implemented two protocol adapters; hosted calls unverified",
+    "files": [
+      "ade/runtime.py"
+    ],
+    "tests": "AdapterHTTPTests.test_both_wire_protocols"
+  },
+  {
+    "id": "R23",
+    "requirement": "Loopback auth, CSRF and origin checks",
+    "status": "Implemented",
+    "files": [
+      "ade/server.py"
+    ],
+    "tests": "HTTPTests.test_csrf_origin_and_token_denials"
+  },
+  {
+    "id": "R24",
+    "requirement": "Protected paths and read limits",
+    "status": "Implemented",
+    "files": [
+      "ade/tools.py"
+    ],
+    "tests": "ToolTests.test_discovery_path_boundaries"
+  },
+  {
+    "id": "R25",
+    "requirement": "No automatic commits/push/deploy",
+    "status": "Implemented by absence of such tools",
+    "files": [
+      "config/tools.json",
+      "AGENTS.md"
+    ],
+    "tests": "catalog validation; managed tool allowlists"
+  },
+  {
+    "id": "R26",
+    "requirement": "Reviewable export and publication package",
+    "status": "Implemented",
+    "files": [
+      "ade/export.py",
+      "scripts/package_release.py"
+    ],
+    "tests": "StateTests.test_export_does_not_include_capability; ExtendedTests.test_export_preserves_actual_generated_files"
+  },
+  {
+    "id": "R27",
+    "requirement": "Production warehouse validation",
+    "status": "External integration required",
+    "files": [
+      "docs/TOOLS.md",
+      "docs/VERIFICATION.md"
+    ],
+    "tests": "Explicitly unverified; no production execution claims"
+  },
+  {
+    "id": "R28",
+    "requirement": "Profile changes, derived projects and standalone ask mode",
+    "status": "Implemented CLI actions",
+    "files": [
+      "ade/store.py",
+      "ade/service.py"
+    ],
+    "tests": "ProfileTests.test_profile_change_restarts_gates; ProfileTests.test_derived_project_never_inherits_approval; ProfileTests.test_standalone_ask_has_no_tools_or_project"
+  },
+  {
+    "id": "R29",
+    "requirement": "Live model quality and universal provider behavior",
+    "status": "Not established",
+    "files": [
+      "docs/EVALUATION.md",
+      "docs/HARNESSES.md"
+    ],
+    "tests": "Benchmark runner and nine starter cases; no hosted run"
+  }
+]

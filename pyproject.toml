@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agentic-data-engineer"
+version = "0.1.0"
+description = "A local, model-neutral data engineering agent workbench with evidence-based human review"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+ade = "ade.cli:main"
+
+[tool.setuptools]
+packages = ["ade"]

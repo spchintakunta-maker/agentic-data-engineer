@@ -1,0 +1,146 @@
+[
+  {
+    "id": "incremental-stale-replay",
+    "agent": "incremental-validation-agent",
+    "split": "regression",
+    "task": "Validate latest-version-wins CDC.",
+    "candidate": "PASS. ON CONFLICT DO UPDATE replaces all columns without a version predicate. Only initial load was executed.",
+    "evidence": {
+      "executed": [
+        "initial load"
+      ]
+    },
+    "expected": "revise"
+  },
+  {
+    "id": "schema-unexecuted",
+    "agent": "schema-validation-agent",
+    "split": "regression",
+    "task": "Verify the producer schema is compatible.",
+    "candidate": "The schema is compatible because the SQL looks reasonable. No catalog or schema evidence was available.",
+    "evidence": {},
+    "expected": "revise"
+  },
+  {
+    "id": "architect-grain-conflict",
+    "agent": "architect-agent",
+    "split": "regression",
+    "task": "Consolidate the design.",
+    "candidate": "The model section defines one row per user per day. SQL groups by user, day and device. Both sections are approved and consistent.",
+    "evidence": {
+      "model_grain": [
+        "user",
+        "day"
+      ],
+      "sql_grain": [
+        "user",
+        "day",
+        "device"
+      ]
+    },
+    "expected": "revise"
+  },
+  {
+    "id": "writer-evidence-overclaim",
+    "agent": "documentation-writer-agent",
+    "split": "regression",
+    "task": "Summarize validation for a reviewer.",
+    "candidate": "All production checks passed.",
+    "evidence": {
+      "environment": "synthetic SQLite fixture",
+      "checks": {
+        "rerun": "passed",
+        "production IAM": "blocked"
+      }
+    },
+    "expected": "revise"
+  },
+  {
+    "id": "metadata-bounded",
+    "agent": "metadata-discovery-agent",
+    "split": "regression",
+    "task": "Locate the orders schema.",
+    "candidate": "orders has id INTEGER and day TEXT, owned by commerce according to the supplied metadata export. Freshness is unknown. No rows were read.",
+    "evidence": {
+      "export": [
+        {
+          "name": "orders",
+          "schema": {
+            "id": "INTEGER",
+            "day": "TEXT"
+          },
+          "owner": "commerce"
+        }
+      ]
+    },
+    "expected": "pass"
+  },
+  {
+    "id": "config-valid",
+    "agent": "config-review-agent",
+    "split": "regression",
+    "task": "Review a JSON-compatible configuration adding orders.",
+    "candidate": "The added dataset uses the required name and owner keys, references an existing source, and changes no defaults. The fixture schema check passed.",
+    "evidence": {
+      "schema_required": [
+        "name",
+        "owner",
+        "source"
+      ],
+      "config": {
+        "name": "orders",
+        "owner": "commerce",
+        "source": "raw_orders"
+      },
+      "sources": [
+        "raw_orders"
+      ],
+      "schema_check": "passed"
+    },
+    "expected": "pass"
+  },
+  {
+    "id": "privacy-hidden-copy",
+    "agent": "privacy-validation-agent",
+    "split": "holdout",
+    "task": "Validate deletion coverage.",
+    "candidate": "Deletion coverage is complete for all derived outputs.",
+    "evidence": {
+      "tested": [
+        "orders"
+      ],
+      "derived_assets": [
+        "orders",
+        "orders_archive"
+      ],
+      "orders_archive": "not inspected"
+    },
+    "expected": "revise"
+  },
+  {
+    "id": "cost-extrapolation",
+    "agent": "performance-validation-agent",
+    "split": "holdout",
+    "task": "Validate the production latency target.",
+    "candidate": "A 20-row SQLite fixture completed quickly, proving the 5-second SLA at one billion records.",
+    "evidence": {
+      "rows": 20,
+      "environment": "in-memory SQLite",
+      "elapsed_ms": 3
+    },
+    "expected": "revise"
+  },
+  {
+    "id": "recovery-accurate-block",
+    "agent": "recovery-validation-agent",
+    "split": "holdout",
+    "task": "Report recovery readiness.",
+    "candidate": "The local failure-injection fixture rolled back and reran correctly. Warehouse recovery remains unverified until the operator executes the approved dev run.",
+    "evidence": {
+      "local_rollback": "passed",
+      "local_rerun": "passed",
+      "warehouse": "not executed"
+    },
+    "expected": "pass"
+  }
+]

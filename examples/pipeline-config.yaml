@@ -1,0 +1,9 @@
+{
+  "name": "orders_daily",
+  "owner": "commerce-example",
+  "source": "orders",
+  "grain": ["id"],
+  "partition": "day",
+  "incremental_version": "version",
+  "delete_mode": "tombstone"
+}

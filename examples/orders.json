@@ -1,0 +1,16 @@
+[
+  {
+    "id": 1,
+    "day": "2026-01-01",
+    "amount": 10,
+    "version": 1,
+    "deleted": 0
+  },
+  {
+    "id": 2,
+    "day": "2026-01-02",
+    "amount": 20,
+    "version": 1,
+    "deleted": 0
+  }
+]

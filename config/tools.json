@@ -1,0 +1,317 @@
+[
+  {
+    "name": "list_agents",
+    "description": "List concise agent descriptions and hierarchy; retrieve no skill bodies.",
+    "input_schema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "list_artifacts",
+    "description": "List artifact IDs, owners, stages and current versions; not their bodies.",
+    "input_schema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "read_artifact",
+    "description": "Read a specific project artifact, optionally at an immutable version.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "artifact_id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "artifact_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ask_question",
+    "description": "Record a consequential question in the coordinator inbox; never answer it on behalf of the human.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "recommended": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "options",
+        "recommended"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "read_memory",
+    "description": "Read project decisions and approved lessons applicable to this agent.",
+    "input_schema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "propose_agents",
+    "description": "Propose adding specialists; requires human acceptance and cannot bypass mandatory gates.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "agents": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "agents",
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "list_source",
+    "description": "List bounded permitted text paths in the explicitly configured source root.",
+    "input_schema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "read_source",
+    "description": "Read a bounded permitted text file inside the configured source root.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "read_metadata",
+    "description": "Read the approved metadata export, without row data.",
+    "input_schema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "profile_fixture",
+    "description": "Profile supplied synthetic rows; do not pass production records.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "required": [
+        "rows"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "validate_fixture",
+    "description": "Check supplied fixture uniqueness, required fields and references.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "required": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "references": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "rows"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "run_sql_fixture",
+    "description": "Run a read-only SQLite query against synthetic rows in table fixture, limited to 1000 output rows.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "sql": {
+          "type": "string"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "required": [
+        "sql",
+        "rows"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "run_incremental_suite",
+    "description": "Run real synthetic CDC checks on optional candidate SQLite merge SQL. Default tests bundled reference SQL, not project code.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "candidate_sql": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "propose_lesson",
+    "description": "Propose a reusable lesson with scope and evidence; never promote it.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "string"
+        },
+        "counterexample": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "scope",
+        "evidence",
+        "counterexample"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "list_workspace",
+    "description": "List generated project files; source repository remains unchanged.",
+    "input_schema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "read_workspace",
+    "description": "Read a generated project file.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "write_workspace",
+    "description": "Write a generated text file inside the project workspace and preserve its artifact history. No source repository mutation.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "text"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "check_workspace",
+    "description": "Check generated Python syntax and JSON configuration. Does not execute arbitrary generated code.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    }
+  }
+]

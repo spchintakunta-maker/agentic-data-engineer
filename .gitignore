@@ -1,0 +1,17 @@
+.ade/
+.env
+.venv/
+__pycache__/
+*.pyc
+*.db
+*.db-shm
+*.db-wal
+dist/
+.DS_Store
+
+job-packet*.json
+worker-requests*.jsonl
+*project-export/
+
+build/
+*.egg-info/

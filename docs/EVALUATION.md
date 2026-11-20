@@ -1,0 +1,44 @@
+# Evaluation and improvement
+
+## Three distinct layers
+
+1. **Deterministic verification:** schema validation, fixture queries, reconciliation, state invariants, access denials and mutation checks. These establish specific executable facts.
+2. **Per-deliverable role evaluation:** a separate evaluation agent inspects the subject's task, fixed criterion, completion and tool evidence. It returns pass, revise or blocked with findings.
+3. **System improvement:** retrospective identifies recurring defects, review burden and failed assumptions, then proposes scoped changes tested against regression and holdout cases.
+
+The architect, coordinator, writers, builders, reviewers and retro are all subject to normal role evaluation. The evaluator is assessed separately against benchmark cases to avoid an infinite evaluation chain. One model judging another is not independent proof of correctness.
+
+## Rubric
+
+Score these dimensions separately when designing richer reports: correctness, completeness, cross-contract consistency, evidence quality, clarity and scope discipline. Critical correctness or permission failures block acceptance regardless of prose quality. Role-specific critical criteria are in each agent definition and registry.
+
+A revision must respond to specific findings. Criteria remain stable during the loop. After three subject attempts, the workflow blocks and requires a human retry decision with a reason. No hidden unlimited repair loop exists.
+
+## Included benchmark
+
+`evals/cases.json` contains nine labeled scenarios spanning stale CDC replay, unsupported schema claims, architect grain conflicts, documentation overclaims, valid metadata/config reviews, privacy coverage, cost extrapolation and accurate blocked reporting. Three are designated holdout. These are starter cases, not statistical proof that 54 roles generalize.
+
+```bash
+python3 scripts/evaluate.py
+```
+
+This validates the dataset only. It does not invoke a model or measure semantic quality.
+
+With a configured provider, an explicitly requested live run uses:
+
+```bash
+python3 scripts/evaluate.py --live --split regression
+python3 scripts/evaluate.py --live --split holdout
+```
+
+Expected labels are omitted from the model request. Results contain dataset hash, agent-definition hashes, provider model, findings and accuracy. These calls may incur provider charges. The local source-discovery tool excludes `evals/` so benchmark labels are not casually retrieved into job context. A fully privileged external harness must also isolate labels.
+
+Use blinded candidate/version identifiers when comparing prompt changes. Add realistic raw task inputs, independent ground truth, nuisance variation and known-negative cases for each role before relying on measured aggregate scores. Track false positives as well as defects missed. Promote neither broad lessons nor new policies solely because one benchmark improved.
+
+## Independent forward test performed
+
+A separate agent received only the incremental-validation skill, contract and candidate SQL. It executed fixture checks and independently identified stale-version overwrites, equal-version mutation and tombstone resurrection. It also found mutable expected-evidence snapshots in the fixture implementation. The snapshots were corrected, and equal-version and stale-tombstone scenarios were added. This validates one skill example, not the whole catalog's intelligence.
+
+## Measuring useful throughput
+
+Collect elapsed delivery time, human review time, interventions, revisions, blocked checks, escaped defects, model usage and accepted requirements. The runtime records events and usage where supplied, but does not yet provide a normalized productivity dashboard or dollar-cost accounting. Establish a human-only baseline and compare matched work before claiming a multiplier.

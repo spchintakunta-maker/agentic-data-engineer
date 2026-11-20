@@ -1,0 +1,234 @@
+{
+  "version": 1,
+  "stages": [
+    "requirements",
+    "discover",
+    "design",
+    "task-plan",
+    "build",
+    "validate",
+    "release",
+    "retro"
+  ],
+  "gates": [
+    "requirements",
+    "design",
+    "task-plan",
+    "validate",
+    "release"
+  ],
+  "max_attempts": 3,
+  "max_tool_rounds": 8,
+  "profiles": {
+    "config": {
+      "requirements": [
+        "coordinator-agent",
+        "requirements-agent",
+        "workflow-planner-agent"
+      ],
+      "discover": [
+        "code-discovery-agent",
+        "environment-discovery-agent"
+      ],
+      "design": [
+        "config-review-agent",
+        "documentation-writer-agent"
+      ],
+      "task-plan": [
+        "task-planner-agent"
+      ],
+      "build": [
+        "config-builder-agent"
+      ],
+      "validate": [
+        "integration-testing-agent",
+        "config-review-agent",
+        "artifact-writer-agent",
+        "documentation-writer-agent"
+      ],
+      "release": [
+        "traceability-agent",
+        "documentation-writer-agent"
+      ],
+      "retro": [
+        "retro-agent"
+      ]
+    },
+    "pipeline": {
+      "requirements": [
+        "coordinator-agent",
+        "requirements-agent",
+        "workflow-planner-agent"
+      ],
+      "discover": [
+        "code-discovery-agent",
+        "metadata-discovery-agent",
+        "business-discovery-agent",
+        "environment-discovery-agent"
+      ],
+      "design": [
+        "architect-agent",
+        "data-model-design-agent",
+        "sql-design-agent",
+        "python-design-agent",
+        "dag-design-agent",
+        "integration-design-agent",
+        "governance-design-agent",
+        "pii-design-agent",
+        "cost-design-agent",
+        "operations-design-agent",
+        "cross-team-design-agent",
+        "validation-design-agent",
+        "migration-design-agent",
+        "architecture-review-agent",
+        "architect-agent",
+        "documentation-writer-agent"
+      ],
+      "task-plan": [
+        "task-planner-agent"
+      ],
+      "build": [
+        "sql-builder-agent",
+        "python-builder-agent",
+        "dag-builder-agent",
+        "config-builder-agent",
+        "integration-builder-agent"
+      ],
+      "validate": [
+        "testing-lead-agent",
+        "schema-validation-agent",
+        "profiling-agent",
+        "data-quality-agent",
+        "cross-table-validation-agent",
+        "reconciliation-agent",
+        "incremental-validation-agent",
+        "recovery-validation-agent",
+        "unit-testing-agent",
+        "integration-testing-agent",
+        "e2e-validation-agent",
+        "performance-validation-agent",
+        "privacy-validation-agent",
+        "sql-review-agent",
+        "python-review-agent",
+        "dag-review-agent",
+        "testing-lead-agent",
+        "artifact-writer-agent",
+        "documentation-writer-agent"
+      ],
+      "release": [
+        "traceability-agent",
+        "documentation-writer-agent"
+      ],
+      "retro": [
+        "retro-agent"
+      ]
+    },
+    "analysis": {
+      "requirements": [
+        "coordinator-agent",
+        "requirements-agent",
+        "workflow-planner-agent"
+      ],
+      "discover": [
+        "metadata-discovery-agent",
+        "business-discovery-agent"
+      ],
+      "design": [
+        "architect-agent",
+        "sql-design-agent",
+        "pii-design-agent",
+        "documentation-writer-agent"
+      ],
+      "task-plan": [
+        "task-planner-agent"
+      ],
+      "build": [
+        "sql-builder-agent",
+        "analyst-agent"
+      ],
+      "validate": [
+        "reconciliation-agent",
+        "sql-review-agent",
+        "artifact-writer-agent",
+        "documentation-writer-agent"
+      ],
+      "release": [
+        "traceability-agent",
+        "documentation-writer-agent"
+      ],
+      "retro": [
+        "retro-agent"
+      ]
+    },
+    "prototype": {
+      "requirements": [
+        "coordinator-agent",
+        "requirements-agent",
+        "workflow-planner-agent"
+      ],
+      "discover": [
+        "code-discovery-agent"
+      ],
+      "design": [
+        "architect-agent",
+        "validation-design-agent",
+        "documentation-writer-agent"
+      ],
+      "task-plan": [
+        "task-planner-agent"
+      ],
+      "build": [
+        "python-builder-agent"
+      ],
+      "validate": [
+        "unit-testing-agent",
+        "integration-testing-agent",
+        "artifact-writer-agent",
+        "documentation-writer-agent"
+      ],
+      "release": [
+        "traceability-agent",
+        "documentation-writer-agent"
+      ],
+      "retro": [
+        "retro-agent"
+      ]
+    },
+    "bugfix": {
+      "requirements": [
+        "coordinator-agent",
+        "requirements-agent",
+        "workflow-planner-agent"
+      ],
+      "discover": [
+        "code-discovery-agent",
+        "change-impact-agent"
+      ],
+      "design": [
+        "architect-agent",
+        "validation-design-agent",
+        "documentation-writer-agent"
+      ],
+      "task-plan": [
+        "task-planner-agent"
+      ],
+      "build": [
+        "sql-builder-agent"
+      ],
+      "validate": [
+        "unit-testing-agent",
+        "incremental-validation-agent",
+        "reconciliation-agent",
+        "artifact-writer-agent",
+        "documentation-writer-agent"
+      ],
+      "release": [
+        "traceability-agent",
+        "documentation-writer-agent"
+      ],
+      "retro": [
+        "retro-agent"
+      ]
+    }
+  }
+}
