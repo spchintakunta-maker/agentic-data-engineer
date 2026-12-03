@@ -1,8 +1,26 @@
 # Model and harness integration
 
+[Documentation index](README.md) · [Project home](../README.md)
+
 ## Stable contract
 
 Workflow state belongs to this workbench. An execution client receives a scoped job packet and returns a structured completion. All models and harnesses use the same agent contracts, artifacts and review records.
+
+## CrewAI and task context
+
+CrewAI 1.15.45 documents JSONC for new standalone crews. ADE already has one role catalog shared with external workers. Edit a role’s goal, output, procedure and review criterion in [config/roles.json](../config/roles.json). Run `python3 scripts/build_catalog.py` to regenerate the catalog and role guides. The generator assigns tool permissions. The CrewAI adapter reads each role’s goal and deliverable from that catalog, loads its instructions and allowed tools, and creates one Agent and one executable Task for the claimed job.
+
+A planner links the review to a specific build job using `depends_on`. ADE saves that link in SQLite. The adapter loads each prerequisite’s recorded result into CrewAI Task.context. Only the claimed task runs. A reviewer receives the summary and artifact version and can call `read_artifact` for the full text. This also works when Claude Code or Codex wrote the artifact. The project packet still includes project questions, artifact listings and applicable memory.
+
+## Connect an MCP client
+
+From the checkout, run `uv sync --locked --extra mcp` to install the adapter, or `uv sync --locked --all-extras` to include CrewAI. The executable is `.venv/bin/ade` on macOS and Linux. Claim one job using the command below and keep its packet outside the repository. For a client that supports MCP over stdio, configure the absolute path to the installed `ade` executable as the command. Example arguments:
+
+```json
+["--home", "/absolute/path/to/projects", "mcp", "/absolute/path/to/job-packet.json"]
+```
+
+Use the same projects root that issued the packet. Call `get_assignment`, use the listed role tools, then call `submit_result`. The lease expires on completion. Start another server with the next packet to work on another assignment. This adapter exposes ADE tools to clients. Connecting a third-party MCP server to an ADE agent is a separate integration.
 
 ## External terminal harness: Codex, Claude Code or another client
 
@@ -19,7 +37,7 @@ Give the harness this instruction:
 The harness can send one or more newline-delimited JSON requests to the bridge:
 
 ```bash
-python3 scripts/harness_bridge.py job-packet.json < worker-requests.jsonl
+ade worker job-packet.json < worker-requests.jsonl
 ```
 
 Example `worker-requests.jsonl`:
@@ -30,7 +48,7 @@ Example `worker-requests.jsonl`:
 
 A completion request contains `action: "complete"` and `result` matching CONTRACTS.md. The packet supplies project ID, job ID and lease; the bridge derives them rather than trusting a worker-selected identity. A completion expires the lease. Obtain the next packet for the evaluator or next job.
 
-Use `--source PATH` and `--metadata PATH` on the bridge if those capabilities are needed. The source directory is read-only. Never give a broad home-directory source root.
+Use `ade --source PATH --metadata PATH worker job-packet.json` if those capabilities are needed. The source directory is read-only. Never give a broad home-directory source root.
 
 This is a portable JSON/CLI integration, **not** a claim that native Codex or Claude Code plugins were installed. The bridge cannot restrict additional tools supplied by a host harness. Enforce those separately through the harness sandbox. A client unable to execute commands can still use the packet/completion contract through a trusted local integration, which must be supplied by that client.
 
@@ -64,9 +82,11 @@ python3 -m ade call '{"action":"drive","project_id":"PROJECT_ID"}'
 
 | Variable | Purpose |
 |---|---|
-| `ADE_HOME` | Durable state directory; default `.ade` |
+| `ADE_PROJECTS_ROOT` | Project database and generated workspaces. Use an absolute path to share it across working directories. An explicit `--home` takes precedence. |
+| `ADE_HOME` | Older setting used when `ADE_PROJECTS_ROOT` is unset. If neither is set, ADE uses `.ade` in the working directory. |
 | `ADE_SOURCE_ROOT` | Explicit read-only source repository root |
 | `ADE_METADATA_FILE` | Metadata-only JSON export |
+| `ADE_RUNNER` | Managed project jobs use `crewai` by default (install the extra) or `direct` for the original tool loop |
 | `ADE_PROVIDER` | `openai-compatible` or `anthropic` |
 | `ADE_ENDPOINT` | Full provider endpoint |
 | `ADE_MODEL` | Provider-supported model ID or gateway alias |

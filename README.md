@@ -1,108 +1,108 @@
 # Agentic Data Engineer
 
-**One coordinator. Specialized agents. Reviewable evidence. Your decisions.**
+ADE is a local workbench for building and reviewing data pipelines with AI agents. Give it a project goal, follow the work in your browser, and review the SQL, test evidence, and design decisions before approving the next stage.
 
-A local workbench for directing a team of data-engineering agents through discovery, design, implementation, validation, review, and retrospective. Use the browser to follow projects and comment on passages. Use any terminal-capable harness to execute scoped jobs, or connect a compatible model API directly.
+[Quick start](#start-the-workbench) · [Choose a runner](#choose-how-to-run-ade) · [Architecture and stack](docs/DESIGN.md) · [Agent orchestration](docs/ORCHESTRATION.md) · [Documentation index](docs/README.md)
 
-**Status: runnable v0.1 reference implementation.** The workflow, local UI, review lifecycle, memory, tool boundaries, and synthetic data checks are implemented. Production warehouse connectors, arbitrary-code sandboxes, and production deployment are not included. The “100× engineer” goal is an ambition; this project makes no measured productivity claim.
+## Start the workbench
 
-## Start in two commands
-
-Python 3.11 or newer. No third-party Python packages, Node build, API key, or model download is needed for the example. Run from this source checkout:
+From the repository root, with Python 3.11 or newer:
 
 ```bash
-python3 -m ade demo
+export ADE_PROJECTS_ROOT="$HOME/ade-projects"
 python3 -m ade serve
 ```
 
-Open **http://127.0.0.1:8765** and paste the session token printed by the server. The demo executes a real SQLite incremental validation suite and creates a project with its contract, evidence, and a sample question. It does **not** simulate completed agent work.
+Open [the local dashboard](http://127.0.0.1:8765), choose **New project**, and describe what you want to build. You can create projects and review work before configuring a model. To have an agent execute a job, [choose a runner](#choose-how-to-run-ade).
+
+The server prints its address at startup. Keep it running while using the browser. Set the same projects root in each terminal. A new directory starts empty. To use an existing workspace, point the variable at the directory containing its `state.db`.
+
+## See a pipeline failure you can reproduce
+
+An orders batch is retried. With an append-only load, the same $40 order lands twice and revenue rises from $120 to $160. The included dbt and DuckDB demo runs both the faulty model and the fix, then checks the resulting rows and totals. Run it on its own with Docker Compose or use its report as evidence in an ADE review. [Start the hands-on ADE onboarding project](demos/orders-replay/tutorial/index.html) · [Run the standalone pipeline](demos/orders-replay/README.md)
+
+From the repository root on macOS, open the chapters in your browser with `open demos/orders-replay/tutorial/index.html`. On Linux, use `xdg-open demos/orders-replay/tutorial/index.html`.
+
+
+## How a project moves through ADE
+
+| Stage | What you can inspect |
+|---|---|
+| Requirements and discovery | The coordinator collects questions. Discovery specialists inspect code, metadata, business rules, and the environment. |
+| Design and planning | The architect assesses the impact on existing assets and produces a design. After approval, the development lead coordinates the task plan. |
+| Build and validation | Builders produce versioned artifacts. Reviewers and validation specialists record findings. Routine fixes return to development. A design change reopens approval. |
+| Release and retrospective | You review the release evidence. The retro agent can propose a lesson for use on future projects. |
+
+[Reusable task templates](docs/ORCHESTRATION.md#optional-task-templates) · [How CrewAI tasks share context and how to connect MCP](docs/HARNESSES.md#crewai-and-task-context)
+
+ADE runs one job at a time per project. The coordinator and leads choose specialists using the profile as a starting template. The task planner can assign a builder and a dependent reviewer. A reviewer can request a fix against a specific artifact version. When the reviewer submits the finding, ADE reopens the builder’s assignment. [Follow a request from intake to release](docs/ORCHESTRATION.md#from-your-request-to-the-release-summary) · [Browse the 56 agent roles](docs/AGENT_CATALOG.md)
+
+## Choose how to run ADE
+
+From the ADE checkout, use [uv](https://docs.astral.sh/uv/getting-started/installation/) to install the versions recorded in `uv.lock`. This creates a local `.venv` with ADE, CrewAI, and MCP.
 
 ```bash
-python3 -m unittest discover -s tests -v
+uv sync --locked --all-extras
+source .venv/bin/activate
+export ADE_PROJECTS_ROOT="$HOME/ade-projects"
+ade --help
 ```
 
-See [the walkthrough](docs/WALKTHROUGH.md) for a first review and [model/harness integration](docs/HARNESSES.md) for live work.
+For the dashboard and CLI alone, use `uv sync --locked`. To install one integration, add `--extra crewai` or `--extra mcp`. You can also run `uv run --locked --all-extras ade serve` without activating the environment.
 
-## What is included
+Set the same projects root in each terminal so the UI and CLI see the same projects. To let discovery tools read a pipeline repository, set `ADE_SOURCE_ROOT` to its absolute path.
 
-- **54 role-specific agent contracts** with descriptions, ownership, scoped tools and skills, input/output contracts, escalation rules, and evaluation criteria.
-- **55 repository-owned skills**, loaded only for the active role. These are not automatically installed into your personal harness configuration.
-- **Five workflow profiles:** pipeline, configuration change, analysis, prototype, and bug fix. The initial router is heuristic; the coordinator can propose additional specialists.
-- **One durable state store** shared by JSON CLI and local browser UI.
-- **Versioned artifacts and generated files**, with author ownership, history, diffs, and source provenance.
-- **Inline review:** select a passage, save draft comments, then submit the complete review once. Comments route to their owner; design changes also queue architect coordination.
-- **Human gates:** requirements, design, task plan, validation/dev-run review, and release review. Changing earlier artifacts invalidates downstream approvals.
-- **Evaluation loops:** each normal agent output is assessed by a separate evaluator; revisions stop after three attempts. Evaluator quality is assessed with separate benchmark cases, not infinite self-evaluation.
-- **Project memory and approved reusable lessons**, retaining scope, source evidence, applicability limits, and the human decision.
-- **Harness-neutral job packets and a restricted worker bridge**. Direct adapters support Anthropic Messages and OpenAI-compatible Chat Completions endpoints, including compatible LiteLLM/local-model servers.
-- **Real local tools:** bounded source discovery, metadata export inspection, generated-file writes and syntax checks, fixture profiling, uniqueness/reference checks, read-only SQL, and repeated incremental-load scenarios.
-
-## Workflow
-
-```mermaid
-flowchart TD
-    Human["You: CLI or local UI"] --> Coordinator["Coordinator"]
-    Coordinator --> Runtime["Durable workflow and tool broker"]
-    Runtime --> Architect["Architect and section authors"]
-    Runtime --> Builders["Builders and reviewers"]
-    Runtime --> Testing["Testing lead and specialists"]
-    Architect --> Evaluation["Role evaluation"]
-    Builders --> Evaluation
-    Testing --> Evaluation
-    Evaluation --> Review["Artifacts, evidence and human review"]
-    Review --> Runtime
-    Review --> Retro["Retro and proposed lessons"]
-```
-
-The architect owns the integrated technical design: data model, per-task SQL/Python, DAG, integrations, governance/PII, costs, operations, dependencies, and validation. The testing lead coordinates schema, profiling, data quality, cross-table checks, reconciliation, incremental behavior, recovery, end-to-end, performance, and privacy validation.
-
-The hierarchy establishes accountability. Narrow tasks can use a specialist directly without bypassing workflow gates.
-
-## Ways to use it
-
-| Mode | Model credentials | What executes |
+| How you work | Who executes the job | Where you select the model |
 |---|---|---|
-| Local demo | None | Real synthetic SQLite checks and local review UI |
-| External harness | Managed by your harness | Codex, Claude Code, or another client executes a scoped packet and returns a completion |
-| OpenAI-compatible API | Endpoint-dependent | Tool loop against your explicitly configured endpoint/model |
-| Anthropic API | API key | Tool loop using the Messages protocol |
+| Local dashboard | You create projects, answer questions, and review work | No model needed for these actions |
+| Managed run | CrewAI runs the assigned ADE role, one job at a time | Set the model in ADE's environment |
+| Existing Claude Code or Codex session | Your session reads the ADE assignment and returns its work through the CLI | Select the model in your harness |
+| Direct API run | ADE's original tool loop executes each job | Set `ADE_RUNNER=direct` and use the same provider settings |
 
-A protocol-compatible endpoint is required; this does not promise that every model supports tool calling or follows the completion contract reliably. Models without tool support can still draft a completion through an external harness that manages tools.
+### Run with CrewAI
 
-## Repository map
+For a running LiteLLM gateway, configure the shell that starts ADE:
 
-| Path | Purpose |
+```bash
+export ADE_RUNNER=crewai
+export ADE_PROVIDER=openai-compatible
+export ADE_ENDPOINT=http://127.0.0.1:4000/v1/chat/completions
+export ADE_MODEL=your-gateway-model-alias
+ade serve
+```
+
+Replace the alias with one configured on your gateway. Set `ADE_API_KEY` privately if the endpoint requires a key. For Anthropic's API, set `ADE_PROVIDER=anthropic`, unset `ADE_ENDPOINT` to use the Anthropic default, and supply an Anthropic model ID and API key. Restart the dashboard server after changing these settings.
+
+Create a project in the dashboard and choose **Run to next human decision**, or run `ade call '{"action":"drive","project_id":"PROJECT_ID"}'`. CrewAI gets the assigned agent's skills, tools, and project context. The runner claims an eligible assignment, checks each tool call, records the result, and enforces reviews and human approvals. The model setting applies to all managed jobs. The direct runner remains available for existing installations that use the base package.
+
+### Run inside Claude Code or Codex
+
+Start the harness from a terminal where `ade --help` works. You can open it in your pipeline repository. For example, ask:
+
+> Use the ADE CLI to list my projects. For the project I choose, request its next job. Do the assigned work in this session using the worker bridge, submit the result, and stop when ADE needs my input.
+
+The CLI calls behind that request look like this:
+
+```bash
+ade call '{"action":"list"}'
+ade call '{"action":"handoff","project_id":"PROJECT_ID"}' > job-packet.json
+echo '{"action":"tool","name":"list_artifacts","arguments":{}}' | ade worker job-packet.json
+```
+
+Keep the packet local. It contains the job's lease. The harness sends a `complete` request to the same worker command with its result. The packet lists the allowed tools and required completion fields. ADE model credentials are optional for this workflow. If you ask the harness to launch `drive` instead, ADE uses its configured model. See the [worker protocol and provider settings](docs/HARNESSES.md).
+
+### What happens to memory?
+
+Both paths receive the same ADE job context. Project answers, decisions and evidence stay in the project record. User preferences and approved lessons apply according to their saved scopes. SQLite remains the source for these records. This migration uses CrewAI for execution. Semantic recall with LanceDB or ChromaDB and automatic lesson promotion are separate changes.
+
+## Explore the project
+
+| If you want to… | Start here |
 |---|---|
-| `agents/` | Individual role contracts |
-| `skills/` | Scoped procedural knowledge |
-| `config/agents.json` | Machine-readable role/permission registry |
-| `config/workflow.json` | Stage definitions, profiles, gates and retry limits |
-| `config/tools.json` | Tool descriptions and input schemas |
-| `ade/` | State service, runtime, tool broker, adapters, CLI and server |
-| `web/` | Local UI; no frontend build required |
-| `tests/` | Deterministic integration, security-boundary and data tests |
-| `evals/` | Versioned regression and holdout evaluator cases |
-| `examples/` | Synthetic metadata, rows and configuration |
-| `scripts/` | Catalog generation, harness bridge, evaluation and packaging |
-| `docs/` | Design, walkthrough, traceability, contracts and publication guide |
+| Review an artifact, answer a question, or export a project | [First-project walkthrough](docs/WALKTHROUGH.md) |
+| Understand the stack, storage layout, and execution boundaries | [Technical design](docs/DESIGN.md) |
+| See what a worker can read, write, or execute | [Tool reference](docs/TOOLS.md) |
+| Find a guide or a source file | [Documentation index](docs/README.md) |
+| Run checks or contribute a change | [Contribution guide](CONTRIBUTING.md) |
 
-## Documentation
-
-- [Full technical design](docs/DESIGN.md)
-- [Agent catalog](docs/AGENT_CATALOG.md)
-- [Agent template and ownership](docs/AGENT_TEMPLATE.md)
-- [CLI and completion contracts](docs/CONTRACTS.md)
-- [Tools and extension points](docs/TOOLS.md)
-- [Review, approvals and memory](docs/REVIEW_AND_MEMORY.md)
-- [Evaluation methodology](docs/EVALUATION.md)
-- [Requirement coverage](docs/REQUIREMENTS.md)
-- [Verification report and limitations](docs/VERIFICATION.md)
-- [GitHub publication](docs/PUBLISHING.md)
-
-## Important boundaries
-
-The managed runtime exposes no arbitrary shell, production warehouse writes, git operations, Jira/Confluence writes, or deployment tools. Source repositories are read-only; generated code goes to each project's workspace and explicit export. Metadata discovery cannot read source files or run data tools.
-
-This is a **single-user local application**, not a hardened multi-tenant service. External harnesses with extra host tools are not contained by Markdown instructions or the worker bridge. Use the harness/OS sandbox for those capabilities. Project records can contain source excerpts; keep `.ade/` private and inspect exports before publishing.
-
-No commits, pushes, or deployments occur automatically. MIT licensed; see [LICENSE](LICENSE).
+ADE is a single-user local application. Managed tools read an explicitly selected source repository and write generated files to the project workspace. Production warehouse runs require an external environment. A harness with its own shell or file tools also needs its own access controls. [Security](SECURITY.md) · [Verification and limitations](docs/VERIFICATION.md) · [MIT license](LICENSE)

@@ -5,9 +5,17 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from ade.store import AGENTS,WORKFLOW,ROOT
 from ade.tools import SCHEMAS
+from ade.orchestration import TASK_TEMPLATES, assignment_targets
 
 def main():
     errors=[]
+    assignable = {role for name in AGENTS for role in assignment_targets(name)}
+    for key, template in TASK_TEMPLATES.items():
+        if template.get('agent') not in assignable:
+            errors.append(f'{key}: template owner cannot receive assignments')
+        for field in ('title', 'instructions', 'expected_output'):
+            if not isinstance(template.get(field), str) or not template[field].strip():
+                errors.append(f'{key}: missing {field}')
     sections=['Responsibility','Invoke when','Inputs and context','Outputs','Procedure','Tools and access','Guardrails','Questions and escalation','Done when','Evaluation rubric','Recordkeeping and memory','Example evaluation']
     for name,a in AGENTS.items():
         file=ROOT/'agents'/f'{name}.md'

@@ -1,0 +1,337 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ADE • Orders pipeline workshop</title><style>table{border-collapse:collapse;width:100%}caption{text-align:left;font-weight:600}th,td{text-align:left;padding:.4rem;border-bottom:1px solid #ddd}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#f6f7f2;color:#20322e;font:17px/1.6 system-ui,sans-serif}header{background:#153e37;color:white;padding:2rem max(5vw,1rem)}header h1{margin:0;font-size:clamp(2rem,5vw,3.4rem)}.layout{display:grid;grid-template-columns:15rem minmax(0,48rem);gap:4vw;max-width:78rem;margin:auto;padding:2rem 4vw}nav{align-self:start;position:sticky;top:1rem}nav a{display:block;color:#176257;padding:.45rem}main{min-width:0}section{margin-bottom:4rem}h2{font-size:2rem;line-height:1.15}h3{font-size:1.15rem;margin-bottom:.25rem}article{background:white;border:1px solid #d7dfd9;border-radius:.6rem;padding:.2rem 1.25rem 1rem;margin:1rem 0}pre{background:#18322d;color:#fff;padding:1rem;overflow:auto;line-height:1.45;font-size:.88rem}button{padding:.35rem .8rem;cursor:pointer}strong{color:#19594c}@media(max-width:760px){.layout{display:block}nav{position:static;border-bottom:1px solid #aaa}header{padding:1rem}}@media print{nav,button{display:none}.layout{display:block}pre{white-space:pre-wrap}}</style></head><body><header>
+<h1>Orders pipeline workshop</h1>
+<p>Build a table, fix a $40 overcount, then investigate the data behind the result.</p></header><div class="layout">
+<nav aria-label="Chapters"><a href="#setup">Setup</a><a href="#build">1. Build from scratch</a><a href="#enhance">2. Enhance the pipeline</a><a href="#discover">3. Discover metadata</a></nav>
+<main>
+<section id="setup">
+<h2>Set up your workbench</h2>
+<p>Use Bash or Zsh, Git and uv on macOS or Linux. Start in the ADE checkout. Keep the same terminal open throughout. The first install needs internet access. All data is synthetic.</p>
+<article>
+<h3>1. Find your checkout</h3>
+<p>Run this from anywhere inside the repository.</p>
+<pre><code>cd &quot;$(git rev-parse --show-toplevel)&quot;
+pwd</code></pre>
+<button type="button">Copy command</button>
+<p><strong>Check your result.</strong> The path ends in your ADE checkout directory.</p>
+</article>
+<article>
+<h3>2. Check uv</h3>
+<p>Check that the Python package manager is available.</p>
+<pre><code>uv --version</code></pre>
+<button type="button">Copy command</button>
+<p><strong>Check your result.</strong> A version number. If the command is missing, install uv and repeat this step.</p>
+</article>
+<article>
+<h3>3. Create a fresh lab folder</h3>
+<p>Each run gets its own directory. Save the printed path.</p>
+<pre><code>mkdir -p &quot;$HOME/ade-demos&quot;
+export LAB=&quot;$(mktemp -d &quot;$HOME/ade-demos/orders.XXXXXX&quot;)&quot;
+echo &quot;$LAB&quot;</code></pre>
+<button type="button">Copy command</button>
+</article>
+<article>
+<h3>4. Install ADE</h3>
+<p>Keep its Python packages inside this run.</p>
+<pre><code>export UV_PROJECT_ENVIRONMENT=&quot;$LAB/ade-env&quot;
+uv sync --locked --python 3.13</code></pre>
+<button type="button">Copy command</button>
+<p><strong>Check your result.</strong> uv installs ADE from this checkout.</p>
+</article>
+<article>
+<h3>5. Create the dbt environment</h3>
+<p>dbt runs the pipeline against DuckDB.</p>
+<pre><code>uv venv --python 3.13 &quot;$LAB/dbt-env&quot;</code></pre>
+<button type="button">Copy command</button>
+</article>
+<article>
+<h3>6. Install the database tools</h3>
+<p>Use the demo’s pinned dbt and adapter versions.</p>
+<pre><code>export DEMO_DBT_PYTHON=&quot;$LAB/dbt-env/bin/python&quot;
+uv pip install --python &quot;$DEMO_DBT_PYTHON&quot; -r demos/orders-replay/requirements.txt</code></pre>
+<button type="button">Copy command</button>
+</article>
+<article>
+<h3>7. Choose storage for project history</h3>
+<p>ADE will keep its jobs, decisions and artifacts here.</p>
+<pre><code>export ADE_PROJECTS_ROOT=&quot;$LAB/projects&quot;</code></pre>
+<button type="button">Copy command</button>
+</article>
+</section>
+<section id="build">
+<h2>Build an orders table from scratch</h2>
+<p>Start with an empty database. Build the first SQL model yourself so you know exactly what the agents will be asked to change.</p>
+<article>
+<h3>1. Read the input dataset</h3>
+<p>orders.csv is a tiny source extract. Each row is one order delivered in a numbered batch. order_id identifies the order, amount is whole US dollars, and batch tells the loader which delivery to process. Batch is a delivery label, not an event timestamp.</p>
+<pre><code>cat demos/orders-replay/seeds/orders.csv</code></pre>
+<button type="button">Copy command</button>
+<p><strong>Check your result.</strong> Batch 1 contains order 1010 for $80. Batch 2 contains order 1042 for $40. There are no customer records or real transactions.</p>
+<table><caption>Orders delivered by the source</caption><thead><tr><th>batch</th><th>order_id</th><th>amount (USD)</th></tr></thead><tbody><tr><td>1</td><td>1010</td><td>80</td></tr><tr><td>2</td><td>1042</td><td>40</td></tr></tbody></table>
+</article>
+<article>
+<h3>2. Create an empty dbt project folder</h3>
+<p>Reuse the connection settings and the two source records. You will author the model in the empty models folder.</p>
+<pre><code>export MODEL_DIR=&quot;$LAB/pipeline&quot;
+mkdir -p &quot;$MODEL_DIR/models&quot;
+cp demos/orders-replay/{dbt_project.yml,profiles.yml} &quot;$MODEL_DIR/&quot;
+cp -R demos/orders-replay/seeds &quot;$MODEL_DIR/&quot;</code></pre>
+<button type="button">Copy command</button>
+</article>
+<article>
+<h3>3. Write the model</h3>
+<p>fct_orders is the table used to report revenue. Its intended grain is one row per order. Consumers need order_id and amount. The first implementation appends each delivery.</p>
+<pre><code>cat &gt; &quot;$MODEL_DIR/models/fct_orders.sql&quot; &lt;&lt;&#x27;SQL&#x27;
+{{ config(materialized=&#x27;incremental&#x27;, incremental_strategy=&#x27;append&#x27;, unique_key=&#x27;order_id&#x27;) }}
+select order_id, amount
+from {{ ref(&#x27;orders&#x27;) }}
+where batch = {{ var(&#x27;batch&#x27;) | int }}
+SQL</code></pre>
+<button type="button">Copy command</button>
+</article>
+<article>
+<h3>4. Connect to a fresh local database</h3>
+<p>This shell function runs dbt against your new project.</p>
+<pre><code>export REPLAY_DB=&quot;$LAB/orders.duckdb&quot;
+lab_dbt() { &quot;$LAB/dbt-env/bin/dbt&quot; &quot;$@&quot; --project-dir &quot;$MODEL_DIR&quot; --profiles-dir &quot;$MODEL_DIR&quot;; }</code></pre>
+<button type="button">Copy command</button>
+</article>
+<article>
+<h3>5. Load the source table</h3>
+<p>The seed command loads both CSV rows into the orders table.</p>
+<pre><code>lab_dbt seed --vars &#x27;{&quot;batch&quot;:1}&#x27;</code></pre>
+<button type="button">Copy command</button>
+<p><strong>Check your result.</strong> dbt reports one seed loaded.</p>
+</article>
+<article>
+<h3>6. Process the first delivery</h3>
+<p>Only batch 1 enters the reporting table.</p>
+<pre><code>lab_dbt run --vars &#x27;{&quot;batch&quot;:1}&#x27;</code></pre>
+<button type="button">Copy command</button>
+</article>
+<article>
+<h3>7. Process the second delivery</h3>
+<p>Order 1042 should now appear alongside order 1010.</p>
+<pre><code>lab_dbt run --vars &#x27;{&quot;batch&quot;:2}&#x27;</code></pre>
+<button type="button">Copy command</button>
+</article>
+<article>
+<h3>8. Measure the baseline</h3>
+<p>Keep this function for checking each subsequent delivery.</p>
+<pre><code>snapshot() {
+  &quot;$DEMO_DBT_PYTHON&quot; - &lt;&lt;&#x27;PYTHON&#x27;
+import duckdb, os
+with duckdb.connect(os.environ[&quot;REPLAY_DB&quot;], read_only=True) as db:
+    print(db.execute(&quot;select order_id, amount from fct_orders order by order_id, amount&quot;).fetchall())
+    print(&quot;Revenue:&quot;, db.execute(&quot;select sum(amount) from fct_orders&quot;).fetchone()[0])
+PYTHON
+}
+snapshot</code></pre>
+<button type="button">Copy command</button>
+<p><strong>Check your result.</strong> [(1010, 80), (1042, 40)] and Revenue: 120. Continue when both match.</p>
+</article>
+</section>
+<section id="enhance">
+<h2>Enhance the pipeline to handle retries</h2>
+<p>The second delivery arrived again. Reproduce the incident in your existing database, review a fix in ADE, then apply the approved SQL to your lab pipeline.</p>
+<article>
+<h3>1. Reproduce the incident</h3>
+<p>Repeat batch 2, then inspect both the rows and their total.</p>
+<pre><code>lab_dbt run --vars &#x27;{&quot;batch&quot;:2}&#x27;
+snapshot</code></pre>
+<button type="button">Copy command</button>
+<p><strong>Check your result.</strong> Order 1042 appears twice. Revenue rises from $120 to $160. The source still contains only two records.</p>
+</article>
+<article>
+<h3>2. Create the ADE enhancement project</h3>
+<p>The scripted request is “Orders replay tutorial: retry a batch without changing revenue”. The workers use the bundled two-order fixture and isolated databases to reproduce your incident. Their findings and artifact versions are recorded under this project ID.</p>
+<pre><code>tutorial() { &quot;$UV_PROJECT_ENVIRONMENT/bin/python&quot; demos/orders-replay/tutorial.py &quot;$@&quot;; }
+PROJECT_ID=&quot;$(tutorial start)&quot;
+echo &quot;$PROJECT_ID&quot;</code></pre>
+<button type="button">Copy command</button>
+</article>
+<article>
+<h3>3. Open the dashboard</h3>
+<p>Start the server in the background. Open the printed URL in your browser. If the port is occupied, set ADE_PORT to another free port and repeat this step.</p>
+<pre><code>ADE_PORT=${ADE_PORT:-8791}
+&quot;$UV_PROJECT_ENVIRONMENT/bin/ade&quot; serve --port &quot;$ADE_PORT&quot; &gt; &quot;$LAB/dashboard.log&quot; 2&gt;&amp;1 &amp;
+ADE_PID=$!
+echo &quot;http://127.0.0.1:$ADE_PORT/#project/$PROJECT_ID&quot;</code></pre>
+<button type="button">Copy command</button>
+<p><strong>Check your result.</strong> The heading matches the retry request. Keep this terminal for the scripted workers and use the browser for inspection.</p>
+</article>
+<article>
+<h3>4. Read the acceptance check</h3>
+<p>Start the coordinator. Open Agents → coordinator-agent → Open agent → Artifacts. Verify the requirement says to preserve both rows and total revenue.</p>
+<pre><code>tutorial work &quot;$PROJECT_ID&quot;</code></pre>
+<button type="button">Copy command</button>
+<p><strong>Check your result.</strong> Ready for your approval: requirements.</p>
+</article>
+<article>
+<h3>5. Approve requirements</h3>
+<p>Record the goal. Your quoted reason is stored as a human decision.</p>
+<pre><code>tutorial approve &quot;$PROJECT_ID&quot; requirements &#x27;Replaying batch 2 must preserve both orders and $120.&#x27;</code></pre>
+<button type="button">Copy command</button>
+</article>
+<article>
+<h3>6. Run to the next checkpoint</h3>
+<p>Run the ready jobs. Read the result before continuing.</p>
+<pre><code>tutorial work &quot;$PROJECT_ID&quot;</code></pre>
+<button type="button">Copy command</button>
+<p><strong>Check your result.</strong> At design, read the change-impact and architect artifacts. The consumer sums order revenue and the model uses order_id as its key.</p>
+</article>
+<article>
+<h3>7. Approve design</h3>
+<p>Approve the contract after reviewing the affected revenue calculation.</p>
+<pre><code>tutorial approve &quot;$PROJECT_ID&quot; design &#x27;Use order_id as the key and compare rows and total revenue.&#x27;</code></pre>
+<button type="button">Copy command</button>
+</article>
+<article>
+<h3>8. Run to the next checkpoint</h3>
+<p>Run the ready jobs. Read the result before continuing.</p>
+<pre><code>tutorial work &quot;$PROJECT_ID&quot;</code></pre>
+<button type="button">Copy command</button>
+<p><strong>Check your result.</strong> At task-plan, open the task planner. Find the builder assignment and the review of its SQL version.</p>
+</article>
+<article>
+<h3>9. Approve task-plan</h3>
+<p>Approve the assignments and stop after the first revision request.</p>
+<pre><code>tutorial approve &quot;$PROJECT_ID&quot; task-plan &#x27;Build and independently review the model using a repeated batch.&#x27;</code></pre>
+<button type="button">Copy command</button>
+</article>
+<article>
+<h3>10. Run to the next checkpoint</h3>
+<p>Run the ready jobs. Read the result before continuing.</p>
+<pre><code>tutorial work &quot;$PROJECT_ID&quot; --stop-at-revision</code></pre>
+<button type="button">Copy command</button>
+<p><strong>Check your result.</strong> The reviewer requests a revision. Under Agents, open the SQL builder’s model at Version 1 and the testing lead’s failed replay report. Find the extra $40.</p>
+</article>
+<article>
+<h3>11. Run the revision</h3>
+<p>In Activity, find the request for a build fix. Continue the queued job.</p>
+<pre><code>tutorial work &quot;$PROJECT_ID&quot;</code></pre>
+<button type="button">Copy command</button>
+<p><strong>Check your result.</strong> Under sql-builder-agent → Artifacts, choose models/fct_orders.sql → Version 2 → Compare with previous version. The strategy changed to delete+insert. The passing report references version 2 and shows $120 before and after retry.</p>
+</article>
+<article>
+<h3>12. Accept validation</h3>
+<p>Testing already ran. Record your decision after comparing the two snapshots.</p>
+<pre><code>tutorial approve &quot;$PROJECT_ID&quot; validate &#x27;Both version 2 snapshots contain the same two orders and $120.&#x27;</code></pre>
+<button type="button">Copy command</button>
+</article>
+<article>
+<h3>13. Read the handover</h3>
+<p>Under documentation-writer-agent → Work, open the pipeline guide and on-call runbook. Find the rerun command and what a duplicate looks like.</p>
+<pre><code>tutorial work &quot;$PROJECT_ID&quot;</code></pre>
+<button type="button">Copy command</button>
+<p><strong>Check your result.</strong> Ready for your approval: release.</p>
+</article>
+<article>
+<h3>14. Accept the local release</h3>
+<p>Confirm another engineer can reproduce the passing result.</p>
+<pre><code>tutorial approve &quot;$PROJECT_ID&quot; release &#x27;I reviewed the passing evidence, pipeline guide and runbook.&#x27;</code></pre>
+<button type="button">Copy command</button>
+</article>
+<article>
+<h3>15. Read the retrospective</h3>
+<p>Open retro-agent → Artifacts and identify a case that still needs testing.</p>
+<pre><code>tutorial work &quot;$PROJECT_ID&quot;</code></pre>
+<button type="button">Copy command</button>
+<p><strong>Check your result.</strong> Project complete. Late corrections still need their own test.</p>
+</article>
+<article>
+<h3>16. Export the approved model</h3>
+<p>ADE exports all versions and decisions alongside the final workspace.</p>
+<pre><code>&quot;$UV_PROJECT_ENVIRONMENT/bin/ade&quot; export &quot;$PROJECT_ID&quot; &quot;$LAB/export&quot;</code></pre>
+<button type="button">Copy command</button>
+</article>
+<article>
+<h3>17. Apply the enhancement to the lab</h3>
+<p>Update the model you created in chapter 1 with the reviewed version. Only this lab copy changes.</p>
+<pre><code>cp &quot;$LAB/export/workspace/models/fct_orders.sql&quot; &quot;$MODEL_DIR/models/fct_orders.sql&quot;</code></pre>
+<button type="button">Copy command</button>
+</article>
+<article>
+<h3>18. Repair and retry</h3>
+<p>Process the affected key with the new strategy. This replaces the duplicate rows.</p>
+<pre><code>lab_dbt run --vars &#x27;{&quot;batch&quot;:2}&#x27;
+snapshot</code></pre>
+<button type="button">Copy command</button>
+<p><strong>Check your result.</strong> Two rows and $120. Run this block once more. The second retry should still show two rows and $120.</p>
+</article>
+</section>
+<section id="discover">
+<h2>Investigate schema and lineage</h2>
+<p>A teammate asks where revenue comes from and whether the table proves its order IDs are unique. Answer using the local database catalog, the dbt build manifest and the saved replay evidence. This is a read-only analysis exercise.</p>
+<article>
+<h3>1. Inspect physical metadata</h3>
+<p>Query the catalog for the source and reporting tables. Metadata describes the shape of a table. This query reads column definitions only.</p>
+<pre><code>&quot;$DEMO_DBT_PYTHON&quot; - &lt;&lt;&#x27;PYTHON&#x27;
+import duckdb, os
+with duckdb.connect(os.environ[&quot;REPLAY_DB&quot;], read_only=True) as db:
+    for row in db.execute(&quot;&quot;&quot;select table_name, column_name, data_type
+                         from information_schema.columns
+                         where table_schema=&#x27;main&#x27; and table_name in (&#x27;orders&#x27;,&#x27;fct_orders&#x27;)
+                         order by table_name, ordinal_position&quot;&quot;&quot;).fetchall():
+        print(*row)
+PYTHON</code></pre>
+<button type="button">Copy command</button>
+<p><strong>Check your result.</strong> orders has order_id, amount and batch. fct_orders has order_id and amount. The batch filter affects the output even though batch is absent from that output.</p>
+</article>
+<article>
+<h3>2. Trace the declared dependency</h3>
+<p>dbt writes target/manifest.json when it builds. Read the model’s upstream asset and configured key. Save a metadata-only inventory that you can supply to ADE via its --metadata option.</p>
+<pre><code>&quot;$DEMO_DBT_PYTHON&quot; - &lt;&lt;&#x27;PYTHON&#x27;
+import json, os
+from pathlib import Path
+manifest = json.loads((Path(os.environ[&quot;MODEL_DIR&quot;]) / &quot;target/manifest.json&quot;).read_text())
+model = manifest[&quot;nodes&quot;][&quot;model.orders_replay.fct_orders&quot;]
+parents = model[&quot;depends_on&quot;][&quot;nodes&quot;]
+inventory = [{&quot;name&quot;: model[&quot;name&quot;], &quot;schema&quot;: model[&quot;schema&quot;], &quot;lineage&quot;: parents,
+              &quot;source&quot;: &quot;dbt manifest&quot;, &quot;description&quot;: &quot;One row per order is intended.&quot;}]
+out = Path(os.environ[&quot;LAB&quot;]) / &quot;orders-metadata.json&quot;
+out.write_text(json.dumps(inventory, indent=2))
+print(&quot;Parents:&quot;, parents, &quot;Configured key:&quot;, model[&quot;config&quot;][&quot;unique_key&quot;])
+print(out)
+PYTHON</code></pre>
+<button type="button">Copy command</button>
+<p><strong>Check your result.</strong> The parent is seed.orders_replay.orders. The configured key is order_id. Ownership and a freshness SLA are unknown from this inventory.</p>
+</article>
+<article><h3>3. Create a separate ADE analysis project</h3><p>The coordinator receives the request to trace the reporting table. This project has its own history. Its scripted discovery worker receives the inventory path.</p><pre><code>discovery() { &quot;$UV_PROJECT_ENVIRONMENT/bin/python&quot; demos/orders-replay/tutorial/discovery.py &quot;$LAB/orders-metadata.json&quot; &quot;$@&quot;; }
+ANALYSIS_ID=&quot;$(discovery start)&quot;
+echo &quot;http://127.0.0.1:$ADE_PORT/#project/$ANALYSIS_ID&quot;</code></pre><button type="button">Copy command</button><p><strong>Check your result.</strong> Open the link. Read the coordinator artifact and check that the scope is metadata discovery.</p></article>
+<article><h3>4. Approve the investigation</h3><p>Register a human decision allowing the discovery lead to use the inventory.</p><pre><code>&quot;$UV_PROJECT_ENVIRONMENT/bin/ade&quot; call &quot;{\&quot;action\&quot;:\&quot;approve\&quot;,\&quot;project_id\&quot;:\&quot;$ANALYSIS_ID\&quot;,\&quot;stage\&quot;:\&quot;requirements\&quot;,\&quot;quote\&quot;:\&quot;Trace declared lineage using the metadata export.\&quot;}&quot;</code></pre><button type="button">Copy command</button><p><strong>Check your result.</strong> ADE returns a successful approval.</p></article>
+<article><h3>5. Inspect the metadata agent’s evidence</h3><p>Run the discovery jobs. In the dashboard choose Agents → metadata-discovery-agent → Artifacts. Open Evidence to see its read_metadata tool call.</p><pre><code>discovery inspect &quot;$ANALYSIS_ID&quot;</code></pre><button type="button">Copy command</button><p><strong>Check your result.</strong> The artifact lists fct_orders and its seed parent. Leave the project at discovery. The next step is an independent check of the actual rows.</p></article>
+<article>
+<h3>6. Check the data behind the claim</h3>
+<p>A declared key expresses intent. Check this particular database for repeated IDs and save the count separately from the catalog.</p>
+<pre><code>&quot;$DEMO_DBT_PYTHON&quot; - &lt;&lt;&#x27;PYTHON&#x27;
+import duckdb, os
+from pathlib import Path
+with duckdb.connect(os.environ[&quot;REPLAY_DB&quot;], read_only=True) as db:
+    rows, keys, total = db.execute(&quot;select count(*), count(distinct order_id), sum(amount) from fct_orders&quot;).fetchone()
+finding = f&quot;Observed {rows} rows, {keys} distinct order IDs and revenue of {total}.&quot;
+print(finding)
+(Path(os.environ[&quot;LAB&quot;]) / &quot;profiling-result.txt&quot;).write_text(finding + &quot;\n&quot;)
+PYTHON</code></pre>
+<button type="button">Copy command</button>
+<p><strong>Check your result.</strong> Observed 2 rows, 2 distinct order IDs and revenue of 120. This describes the current snapshot. Chapter 2’s before-and-after reports establish retry behavior.</p>
+</article>
+<article>
+<h3>7. Hand off the findings</h3>
+<p>Show the schema and lineage inventory alongside the profiling result. For an ADE review, the metadata specialist can inspect the approved inventory; code discovery would inspect the SQL that filters batches. Neither artifact establishes who owns the revenue report.</p>
+<pre><code>cat &quot;$LAB/orders-metadata.json&quot;
+cat &quot;$LAB/profiling-result.txt&quot;</code></pre>
+<button type="button">Copy command</button>
+<p><strong>Check your result.</strong> You can now explain where the rows come from, why the consumer saw $160, how the fix was verified and which ownership question remains open.</p>
+</article>
+<article>
+<h3>8. Close the lab</h3>
+<p>Stop only the dashboard started in this tutorial. Keep the printed folder for your SQL, evidence and decisions.</p>
+<pre><code>kill &quot;$ADE_PID&quot;
+echo &quot;$LAB&quot;</code></pre>
+<button type="button">Copy command</button>
+</article>
+</section>
+</main></div>
+<script>for(const button of document.querySelectorAll("button"))button.onclick=async()=>{const block=button.previousElementSibling;try{await navigator.clipboard.writeText(block.textContent);button.textContent="Copied"}catch{const range=document.createRange();range.selectNodeContents(block);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);button.textContent="Selected — use your copy shortcut"}}</script>
+</body></html>

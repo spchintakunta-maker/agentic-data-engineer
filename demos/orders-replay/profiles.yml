@@ -1,0 +1,7 @@
+orders_replay:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('REPLAY_DB') }}"
+      threads: 1

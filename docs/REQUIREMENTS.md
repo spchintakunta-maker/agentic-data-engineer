@@ -26,7 +26,7 @@ Statuses distinguish implemented behavior from unverified external integrations.
 | R20 | Project memory and approved lessons | Implemented exact role scope | StateTests.test_scoped_lesson_promotion |
 | R21 | Harness-neutral execution | Implemented JSON bridge; native clients not tested | StateTests.test_packet_scopes_skills; StateTests.test_lease_and_single_worker |
 | R22 | Open and closed model integration | Implemented two protocol adapters; hosted calls unverified | AdapterHTTPTests.test_both_wire_protocols |
-| R23 | Loopback auth, CSRF and origin checks | Implemented | HTTPTests.test_csrf_origin_and_token_denials |
+| R23 | Loopback Host and Origin checks for browser requests | Implemented | HTTPTests.test_loopback_origin_denials |
 | R24 | Protected paths and read limits | Implemented | ToolTests.test_discovery_path_boundaries |
 | R25 | No automatic commits/push/deploy | Implemented by absence of such tools | catalog validation; managed tool allowlists |
 | R26 | Reviewable export and publication package | Implemented | StateTests.test_export_does_not_include_capability; ExtendedTests.test_export_preserves_actual_generated_files |

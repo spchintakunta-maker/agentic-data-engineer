@@ -24,4 +24,4 @@ Build a local, single-user agentic data engineering workbench. The ambition is m
 
 ## Acceptance
 
-A clean Python checkout can run tests and a real synthetic incremental validation demo without API keys or third-party packages. The UI can create a project, display artifacts, save comments, submit a review, answer questions and record a version-bound human decision. The CLI sees the identical state. Live model mode requires explicit provider configuration; external harness handoff requires no provider SDK.
+A clean Python checkout can run tests including synthetic incremental validation without API keys or third-party packages. The UI can create a project, display artifacts, save comments, submit a review, answer questions and record a version-bound human decision. The CLI sees the identical state. Live model mode requires explicit provider configuration; external harness handoff requires no provider SDK.

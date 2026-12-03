@@ -38,7 +38,6 @@
 python3 -m unittest discover -s tests -v
 python3 scripts/validate_catalog.py
 python3 scripts/evaluate.py
-python3 -m ade demo
 ```
 
 Failures return nonzero exits. The live evaluation runner also exits nonzero when expected verdicts do not match.

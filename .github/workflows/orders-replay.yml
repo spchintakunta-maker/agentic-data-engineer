@@ -1,0 +1,13 @@
+name: Orders replay
+on:
+  push:
+    paths: ['demos/orders-replay/**', '.github/workflows/orders-replay.yml']
+  pull_request:
+    paths: ['demos/orders-replay/**', '.github/workflows/orders-replay.yml']
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - working-directory: demos/orders-replay
+        run: docker compose up --build --exit-code-from replay

@@ -1,0 +1,32 @@
+{
+  "review_sql_replay": {
+    "agent": "sql-review-agent",
+    "title": "Review an incremental load for replay safety",
+    "instructions": "Read the assigned SQL version. Trace what happens when the same input batch arrives twice. Check which key identifies an update and how the load handles late records.",
+    "expected_output": "Identify the SQL version, show the replay evidence, and record any defect or untested case."
+  },
+  "review_sql_join": {
+    "agent": "sql-review-agent",
+    "title": "Review a join for missing or duplicate rows",
+    "instructions": "Identify the expected grain on each side of the join. Check repeated keys, null keys and unmatched rows against the agreed output grain.",
+    "expected_output": "Cite the join and its expected cardinality. Give evidence for each finding."
+  },
+  "discover_schema": {
+    "agent": "metadata-discovery-agent",
+    "title": "Inspect a source schema",
+    "instructions": "Read the approved metadata for the named assets. Record keys, types and freshness information. Identify any missing contract details.",
+    "expected_output": "List the source and the evidence for each schema claim, with open questions for the owner."
+  },
+  "assess_change_impact": {
+    "agent": "change-impact-agent",
+    "title": "Trace the impact of a proposed change",
+    "instructions": "Follow the changed field or contract through known producers, consumers and integration points. Record gaps in lineage.",
+    "expected_output": "List affected assets, owners, checks to repeat and dependencies that still need confirmation."
+  },
+  "validate_incremental_load": {
+    "agent": "incremental-validation-agent",
+    "title": "Validate incremental output against a known result",
+    "instructions": "Use an approved fixture to check an initial load, an update and a replay. Compare the candidate output with the expected rows after each step.",
+    "expected_output": "Identify the implementation and inputs tested. Report differences and distinguish executed checks from planned checks."
+  }
+}

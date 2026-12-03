@@ -1,6 +1,6 @@
 # Security model
 
-This is a personal localhost workbench. Managed tools use role allowlists and bounded paths; the UI requires a startup token, exact loopback Host/Origin and a CSRF header. Artifacts render as text. No arbitrary shell or production write tools are exposed.
+This is a personal localhost workbench. Managed tools use role allowlists and bounded paths; the UI trusts local processes and requires the exact loopback Host and Origin plus a JSON content type for API calls. Artifacts render as text. No arbitrary shell or production write tools are exposed.
 
 The human CLI and local SQLite files are trusted. A process running as the same OS user, or an external harness with unrestricted shell/filesystem tools, is outside this boundary. Markdown files are instructions, not an OS sandbox. Do not tunnel the server onto a public interface.
 

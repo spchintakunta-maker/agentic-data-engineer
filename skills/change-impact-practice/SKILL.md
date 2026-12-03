@@ -6,10 +6,11 @@ description: "Identify effects of proposed changes and review feedback. Use when
 # Impact map
 
 ## Procedure
-1. Trace producers and consumers.
-2. Enumerate schemas and code affected.
-3. Identify tests and documentation to refresh.
-4. Flag approval invalidation.
+1. Assess new additions as well as modifications before design approval.
+2. Trace producers and consumers.
+3. Enumerate affected schemas, code and integration points.
+4. Identify tests and documentation to refresh.
+5. Flag approval invalidation.
 
 ## Required evidence
 Record the input contract, inspected sources, expected behavior, observed behavior, and uncertainty. Separate executed checks from proposed checks.

@@ -1,20 +1,24 @@
 ---
 name: artifact-writer-practice
-description: "Organize durable records without losing provenance. Use when assigned traceability record."
+description: "Write a clear record of what happened and what the reader needs to decide. Use when assigned project record."
 ---
 
-# Traceability record
+# Project record
 
 ## Procedure
-1. Link questions, answers, artifacts and decisions to owners and versions.
-2. Preserve original wording.
-3. Identify missing records.
+1. Start with the result or the decision the reader needs to make.
+2. Use short sentences, active verbs and familiar words.
+3. Name the table, job or file involved and explain any necessary jargon.
+4. For a failed check, give the expected and actual result and how to reproduce it.
+5. Use attempt records to link questions, supplied answers, decisions, output versions and evaluator findings.
+6. Quote human decisions exactly and distinguish a stage approval from an explicitly endorsed recommendation.
+7. Label missing evidence and cut repeated instructions, slogans and generic claims.
 
 ## Required evidence
 Record the input contract, inspected sources, expected behavior, observed behavior, and uncertainty. Separate executed checks from proposed checks.
 
 ## Acceptance
-Summaries do not replace original feedback and decisions have source references.
+A reader can find the outcome, supporting evidence and next decision in one pass, and trace each quoted decision to its source.
 
 ## Failure handling
 If evidence contradicts the contract, report the precise discrepancy. If evidence is absent, return blocked with a specific question or missing tool. Never rewrite the acceptance criteria to make the implementation pass.

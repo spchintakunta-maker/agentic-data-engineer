@@ -32,7 +32,6 @@ Every `python3 -m ade call` emits one JSON envelope: `{"ok":true,"result":...}` 
 | `proposal_decide` | `project_id`, `proposal_id`, `decision`, `reason` | Accept/reject additional specialists |
 | `lesson_decide` | `project_id`, `lesson_id`, `decision`, `reason` | Approve/reject/defer a reusable lesson |
 | `memory` | `project_id`; optional `scope` | Project facts and scoped approved lessons |
-| `demo` | none | Execute real synthetic checks and create reviewable example artifacts |
 
 Review decisions: `request_changes`, `questions`, `approve`. A review with comments cannot be approved in the same submission. Comment offsets are Unicode code points, with an exclusive end. The quotation must exactly match the referenced version.
 
@@ -67,4 +66,4 @@ Includes protocol version, project/job IDs, scoped lease, agent identity, system
 
 ## HTTP
 
-The local UI posts the same human actions to `/api` with bearer token, exact Origin and `X-CSRF-Token`. It receives `{"result":...}` or `{"error":...}`. Worker `tool`, `complete` and `handoff` calls are CLI-only in v0.1. `run` and `drive` return an asynchronous request acknowledgement; consult durable job events for success or failure.
+The local UI posts the same human actions to `/api` as JSON with the exact local Origin. It receives `{"result":...}` or `{"error":...}`. Worker `tool`, `complete` and `handoff` calls are CLI-only in v0.1. `run` and `drive` return an asynchronous request acknowledgement; consult durable job events for success or failure.
