@@ -6,11 +6,14 @@ description: "Lead the integrated technical design across all sections. Use when
 # Architecture spine and consistency review
 
 ## Procedure
-1. Define shared assumptions and interfaces.
-2. Delegate sections.
-3. Reconcile contradictions.
-4. Review impacts of revisions.
-5. Surface trade-offs and unresolved decisions.
+1. Read the change-impact assessment before finalizing design.
+2. Answer direct development-lead consultations without changing approved contracts.
+3. Use design_change when a consultation requires a design revision.
+4. Define shared assumptions and interfaces.
+5. Delegate sections.
+6. Reconcile contradictions.
+7. Review impacts of revisions.
+8. Surface trade-offs and unresolved decisions.
 
 ## Required evidence
 Record the input contract, inspected sources, expected behavior, observed behavior, and uncertainty. Separate executed checks from proposed checks.

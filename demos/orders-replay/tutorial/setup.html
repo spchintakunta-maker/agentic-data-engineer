@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up your workbench | ADE orders workshop</title><link rel="stylesheet" href="workshop.css">
+</head><body class="lesson"><div class="mast"><a class="brand" href="index.html"><span class="brandmark" aria-hidden="true">▥</span> ADE <span class="brand-name">/ &nbsp; Orders workshop</span></a><a href="index.html#tutorials">Tutorial index</a></div><header class="lesson-title"><p class="course-label">Workshop setup</p><h1>Set up your workbench</h1><p>Prepare the terminal, Python environments, and storage folder shared by all four tutorials.</p></header>
+<div class="lesson-content"><main id="setup">
+<p>Use Bash or Zsh, Git and uv on macOS or Linux. Start in the ADE checkout. Keep the same terminal open throughout. The first install needs internet access. All data is synthetic.</p>
+<article>
+<h3>1. Find your checkout</h3>
+<p>Open Terminal in your local agentic-data-engineer folder. On macOS you can use Finder’s New Terminal at Folder. If Git reports “not a git repository,” change to the folder containing the project README and retry. The first line asks Git for the top-level folder and changes into it. The second line prints that folder so you can check where the remaining commands will run.</p>
+<div class="command"><pre><code>cd &quot;$(git rev-parse --show-toplevel)&quot;
+pwd</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+<p><strong>Check your result.</strong> The path ends in your ADE checkout directory.</p>
+</article>
+<article>
+<h3>2. Check uv</h3>
+<p>This prints the installed uv version. You’ll use uv in the next steps to create the Python environments and install packages.</p>
+<div class="command"><pre><code>uv --version</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+<p><strong>Check your result.</strong> A version number. If the command is missing, install <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>, reopen the terminal in the checkout, and repeat this step.</p>
+</article>
+<article>
+<h3>3. Create a fresh lab folder</h3>
+<p>This creates ade-demos in your home folder if needed, makes a new orders folder with a unique suffix, and prints its path. The terminal remembers that path as <code>$LAB</code> for the rest of the workshop.</p>
+<div class="command"><pre><code>mkdir -p &quot;$HOME/ade-demos&quot;
+export LAB=&quot;$(mktemp -d &quot;$HOME/ade-demos/orders.XXXXXX&quot;)&quot;
+echo &quot;$LAB&quot;</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+</article>
+<article>
+<h3>4. Install ADE</h3>
+<p>This tells uv to create the ADE environment at <code>$LAB/ade-env</code> and install the checkout with the versions recorded in its lockfile. When uv finishes, that environment contains the ade command.</p>
+<div class="command"><pre><code>export UV_PROJECT_ENVIRONMENT=&quot;$LAB/ade-env&quot;
+uv sync --locked --python 3.13
+export PATH=&quot;$UV_PROJECT_ENVIRONMENT/bin:$PATH&quot;</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+<p><strong>Check your result.</strong> uv installs ADE from this checkout.</p>
+</article>
+<article>
+<h3>5. Create the dbt environment</h3>
+<p>This creates a separate Python 3.13 environment at <code>$LAB/dbt-env</code>. The next step installs dbt there.</p>
+<div class="command"><pre><code>uv venv --python 3.13 &quot;$LAB/dbt-env&quot;</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+</article>
+<article>
+<h3>6. Install the database tools</h3>
+<p>The first line saves the path to the lab’s dbt Python interpreter. The second installs dbt, its DuckDB adapter, and their dependencies into that environment.</p>
+<div class="command"><pre><code>export DEMO_DBT_PYTHON=&quot;$LAB/dbt-env/bin/python&quot;
+uv pip install --python &quot;$DEMO_DBT_PYTHON&quot; -r demos/orders-replay/requirements.txt</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+</article>
+<article>
+<h3>7. Choose storage for project history</h3>
+<p>These settings choose where ADE saves your projects and disable dbt usage telemetry for the workshop. It returns silently. When you create your first project, ADE will save its history under <code>$LAB/projects</code>.</p>
+<div class="command"><pre><code>export ADE_PROJECTS_ROOT=&quot;$LAB/projects&quot;
+export DBT_SEND_ANONYMOUS_USAGE_STATS=false</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+</article>
+<article><h3>8. Choose the local orders worker</h3>
+<p>Install the workshop worker in the ADE environment. It supplies repeatable agent responses and runs the SQL checks locally. On your own project, use your configured model or harness. Project commands and approval rules are the same.</p>
+<div class="command"><pre><code>uv pip install --python "$UV_PROJECT_ENVIRONMENT/bin/python" ./demos/orders-replay
+export ADE_RUNNER=plugin:orders
+export ADE_SOURCE_ROOT="$PWD/demos/orders-replay"
+export ADE_METADATA_FILE="$LAB/orders-metadata.json"</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span></article>
+<article><h3 id="sample-checkout">9. Open the sample pipeline checkout</h3><p>Create a local Git checkout in the lab folder, then copy the source deliveries and dbt settings into it. Your terminal stays in this sample checkout.</p><div class="command"><pre><code>mkdir &quot;$LAB/orders-source&quot;
+cd &quot;$LAB/orders-source&quot;
+git init
+cp &quot;$ADE_SOURCE_ROOT&quot;/{dbt_project.yml,profiles.yml} .
+cp -R &quot;$ADE_SOURCE_ROOT/seeds&quot; .</code></pre><button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span></article>
+<article><h3>10. Save the starting files</h3><p>Record the sample files as the first local commit. ADE uses this commit as the starting point for the orders project. The workshop author details apply only to this command.</p><div class="command"><pre><code>git add dbt_project.yml profiles.yml seeds
+git -c user.name=Workshop -c user.email=workshop@example.invalid commit -m &quot;Add sample orders and dbt settings&quot;</code></pre><button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span></article>
+<p class="next"><b>Setup complete.</b> Your ADE and dbt environments are installed and your terminal points to the new lab folder. Keep this terminal open. You’ll launch the dashboard when you create your first pipeline.</p>
+<nav class="lesson-footer" aria-label="Tutorial navigation"><a href="index.html#tutorials">← Back to tutorial index</a><a class="primary" rel="next" href="build-orders.html">Next: Tutorial 1 · Build an orders table from scratch →</a></nav></main></div>
+<script src="copy.js"></script>
+</body></html>

@@ -9,8 +9,10 @@ description: "Translate user goals and feedback into the smallest complete workf
 1. Inspect the capability catalog.
 2. Ask only consequential missing questions.
 3. Select a profile.
-4. Route questions through one conversation.
-5. Explain progress and blocked decisions.
+4. Delegate technical work through leads.
+5. Aggregate their versioned results for human decisions.
+6. Route questions through one conversation.
+7. Explain progress and blocked decisions.
 
 ## Required evidence
 Record the input contract, inspected sources, expected behavior, observed behavior, and uncertainty. Separate executed checks from proposed checks.

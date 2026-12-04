@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutorial 2 · Make batch retries safe | ADE orders workshop</title><link rel="stylesheet" href="workshop.css">
+</head><body class="lesson"><div class="mast"><a class="brand" href="index.html"><span class="brandmark" aria-hidden="true">▥</span> ADE <span class="brand-name">/ &nbsp; Orders workshop</span></a><a href="index.html#tutorials">Tutorial index</a></div><header class="lesson-title"><p class="course-label">Tutorial 02 of 04</p><h1>Make batch retries safe</h1><p>Start from the released model. Watch ADE reproduce a $40 overcount, fix the SQL, and prove that running the same batch twice still gives $120.</p></header>
+<div class="lesson-content"><main id="enhance"><p>A delivery can now arrive twice. Give ADE the new requirement and review how its agents detect and repair the duplicate without asking you to edit SQL.</p>
+<p><b>Before you start.</b> Start with the completed build project and the local table from the build-from-scratch tutorial. Run step 1 in the build project’s shell. In the dashboard sidebar, select “Orders replay tutorial: retry a batch without changing revenue”. <a href="index.html#review-help">How to review an artifact</a></p>
+<article>
+<h3>1. Ask for safe retries</h3>
+<p>This creates a child project from the completed build and imports the released artifacts as versioned references. ADE will test the original builder’s SQL against a new requirement: retrying the same delivery must preserve revenue. Continue in the new project shell.</p>
+<div class="command"><pre><code>ade start --from-current &#x27;Orders replay tutorial: retry a batch without changing revenue&#x27;</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+</article>
+<article>
+<h3>2. Read the acceptance check</h3>
+<p>This runs the coordinator, saves the acceptance check and pauses for your requirements decision. Open Agents → coordinator-agent → Open agent → Artifacts to read what a successful retry must preserve.</p>
+<div class="command"><pre><code>ade continue</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+<p><strong>Check your result.</strong> Ready for your approval: requirements.</p>
+</article>
+<article>
+<h3>3. Approve requirements</h3>
+<p>This records your quoted statement as the requirements approval. The next <code>ade continue</code> starts discovery.</p>
+<aside class="review"><h4>Review the artifact</h4><p>Agents → coordinator-agent → Open agent → Artifacts → Intake summary and proposed agent assignments</p><blockquote>Keep one row per order_id. Replaying batch 2 must preserve both rows and $120 revenue.</blockquote><p>Make sure the requirement includes running batch 2 twice. Checking only the first load repeats the original acceptance test.</p><p><b>Hold approval if</b> the requirement covers only a first load and says nothing about repeating batch 2.</p></aside>
+<div class="command"><pre><code>ade approve requirements &#x27;Replaying batch 2 must preserve both orders and $120.&#x27;</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+</article>
+<article>
+<h3>4. Discover the source and design the fix</h3>
+<p>This runs discovery and design. The code discovery agent inspects the batch filter, the change-impact agent identifies the revenue impact, and the architect records the contract. ADE pauses at design for you to review it.</p>
+<div class="command"><pre><code>ade continue</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+<p><strong>Check your result.</strong> At design, read the change-impact and architect artifacts. The consumer sums order revenue and the model uses order_id as its key.</p>
+</article>
+<article>
+<h3>5. Approve design</h3>
+<p>This records your approval of the order key and the before-and-after checks. The next <code>ade continue</code> lets the development lead and planner assign the work.</p>
+<aside class="review"><h4>Review the artifact</h4><p>Agents → architect-agent → Open agent → Artifacts → Architecture spine and consistency review</p><blockquote>Use one row per order_id. Replace an existing order on retry and compare both snapshots.</blockquote><p>Follow the final contract under Work. If a retry simply appends order 1042 again, the proposed design will overcount revenue.</p><p><b>Hold approval if</b> the design would append another copy of an existing order on retry.</p></aside>
+<div class="command"><pre><code>ade approve design &#x27;Use order_id as the key and compare rows and total revenue.&#x27;</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+</article>
+<article>
+<h3>6. Prepare the build and review plan</h3>
+<p>This runs the development lead and task planner. They record the SQL build and its dependent review, then pause for you to approve the task plan.</p>
+<div class="command"><pre><code>ade continue</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+<p><strong>Check your result.</strong> At task-plan, open the task planner. Find the builder assignment and the review of its SQL version.</p>
+</article>
+<article>
+<h3>7. Approve the retry test plan</h3>
+<p>This records your approval of the builder and reviewer assignments. The next command will use that plan to build and test the first version.</p>
+<aside class="review"><h4>Review the artifact</h4><p>Agents → task-planner-agent → Open agent → Artifacts → Task plan with acceptance tests and dependencies</p><blockquote>Build the orders model, then review its exact version.</blockquote><p>This short plan describes the dependency. In Workflow, confirm the SQL reviewer follows the builder. A review of an unspecified version cannot support a later release.</p><p><b>Hold approval if</b> the plan checks row counts before retry but never repeats the delivery.</p></aside>
+<div class="command"><pre><code>ade approve task-plan &#x27;Build and independently review the model using a repeated batch.&#x27;</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+</article>
+<article>
+<h3>8. Let ADE catch and fix the bug</h3>
+<p>With the plan approved, this single command runs the whole repair loop. Testing repeats batch 2, finds order 1042 twice and sends the finding to development. The reviewer requests a revision, the builder changes the SQL, and testing reruns the check. You can watch Activity as it happens.</p>
+<div class="command"><pre><code>ade continue</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+<p><strong>Check your result.</strong> In the dashboard, look for testing-lead · needs_fix, a second SQL builder attempt, then testing-lead · passed. At the validate gate, compare the failed $160 snapshot with the passing $120 snapshot. You approve the evidence after the fix.</p>
+</article>
+<article>
+<h3>9. Accept validation</h3>
+<p>This saves your decision that version 2 passed validation. The next <code>ade continue</code> sends the project to release preparation.</p>
+<aside class="review"><h4>Review the artifact</h4><p>Agents → testing-lead-agent → Open agent → Artifacts → Coverage and validation summary</p><blockquote>SQL v1 after_retry → $160; SQL v2 after_retry → $120</blockquote><p>For a shortcut, open Workflow → Build. On the testing-lead-agent tasks named “Validate the published build files”, use Artifact v1 on Attempt 1 and Artifact v2 on Attempt 2. Compare before_retry and after_retry. In version 1 find the extra [1042, 40]. In version 2 verify its absence and confirm order 1010 remains.</p><p><b>Hold approval if</b> the passing report references a different SQL version or either order changes on retry.</p></aside>
+<div class="command"><pre><code>ade approve validate &#x27;Both version 2 snapshots contain the same two orders and $120.&#x27;</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+</article>
+<article>
+<h3>10. Read the handover</h3>
+<p>This runs the release coordinator and documentation writer, saves a pipeline guide and an on-call runbook with the passing evidence, and pauses for release approval. Open both documents under documentation-writer-agent → Work.</p>
+<div class="command"><pre><code>ade continue</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+<p><strong>Check your result.</strong> Ready for your approval: release.</p>
+</article>
+<article>
+<h3>11. Accept the local release</h3>
+<p>This records your acceptance of the local release and its documentation. The final <code>ade continue</code> runs the retrospective.</p>
+<aside class="review"><h4>Review the artifact</h4><p>Agents → documentation-writer-agent → Open agent → Artifacts → Review packet and documentation</p><blockquote>Orders replay on-call runbook</blockquote><p>Use the Work tab, find the job “Publish the on-call runbook”, and click Open artifact to pick the right document. Look for the expected rows and attached evidence from the version you reviewed.</p><p><b>Hold approval if</b> the handover cites the first-load evidence instead of the passing replay report.</p></aside>
+<div class="command"><pre><code>ade approve release &#x27;I reviewed the passing evidence, pipeline guide and runbook.&#x27;</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+</article>
+<article>
+<h3>12. Read the retrospective</h3>
+<p>This runs the retro agent, saves its findings and marks the project complete. Open retro-agent → Artifacts to see the suggested next test.</p>
+<div class="command"><pre><code>ade continue</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+<p><strong>Check your result.</strong> Project complete. Late corrections still need their own test.</p>
+</article>
+<article>
+<h3>13. Export the approved model</h3>
+<p>This creates <code>$LAB/export</code> and writes the reviewed workspace, artifact versions, project JSON and human decisions there. The directory must be new so an earlier export stays intact.</p>
+<div class="command"><pre><code>ade export &quot;$LAB/export&quot;</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+</article>
+<article>
+<h3>14. Apply the enhancement to the lab</h3>
+<p>This copies the approved SQL over the model you wrote in your lab folder. The existing database still contains the duplicate until you process batch 2 again.</p>
+<div class="command"><pre><code>cp &quot;$LAB/export/workspace/models/fct_orders.sql&quot; &quot;$MODEL_DIR/models/fct_orders.sql&quot;</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+</article>
+<article>
+<h3>15. Verify the released fix locally</h3>
+<p>This processes batch 2 with the corrected model, replacing the existing rows for order 1042 with one $40 row. The snapshot prints the orders and revenue after the retry.</p>
+<div class="command"><pre><code>&quot;$LAB/dbt-env/bin/dbt&quot; run --project-dir &quot;$MODEL_DIR&quot; --profiles-dir &quot;$MODEL_DIR&quot; --vars &#x27;{&quot;batch&quot;:2}&#x27;
+&quot;$DEMO_DBT_PYTHON&quot; - &lt;&lt;&#x27;PYTHON&#x27;
+import duckdb, os
+with duckdb.connect(os.environ[&quot;REPLAY_DB&quot;], read_only=True) as db:
+    print(db.execute(&quot;select order_id, amount from fct_orders order by order_id, amount&quot;).fetchall())
+    print(&quot;Revenue:&quot;, db.execute(&quot;select sum(amount) from fct_orders&quot;).fetchone()[0])
+PYTHON</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+<p><strong>Check your result.</strong> Two rows and $120. Run this block once more. The second retry should still show two rows and $120.</p>
+</article>
+<p class="next"><b>Finish this tutorial.</b> The retry project shows <b>Project complete</b>. The SQL v1 report shows $160 after retry; v2 and your local rerun both show $120. Keep this shell open for the remaining chapters.</p>
+<nav class="lesson-footer" aria-label="Tutorial navigation"><a href="index.html#tutorials">← Back to tutorial index</a><a class="primary" rel="next" href="discover-metadata.html">Next: Tutorial 3 · Trace the data behind the revenue report →</a></nav></main></div>
+<script src="copy.js"></script>
+</body></html>

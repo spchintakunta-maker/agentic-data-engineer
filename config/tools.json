@@ -1,5 +1,65 @@
 [
   {
+    "name": "request_handoff",
+    "description": "Request technical collaboration with versioned evidence. Finish this job before the target runs. Design changes return to design approval.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "task": {
+          "type": "string"
+        },
+        "artifact_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "target",
+        "kind",
+        "task",
+        "artifact_ids"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "assign_work",
+    "description": "Save assignments with stable keys and dependencies. Include template_id to use a listed task template, or omit it for custom work.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "assignments": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "required": [
+        "assignments"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "get_status",
+    "description": "Read project stage, assignment owners, dependencies and status.",
+    "input_schema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "list_agents",
     "description": "List concise agent descriptions and hierarchy; retrieve no skill bodies.",
     "input_schema": {

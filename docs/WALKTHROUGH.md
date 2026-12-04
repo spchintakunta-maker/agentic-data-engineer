@@ -1,62 +1,80 @@
-# First local walkthrough
+# Start your first project
 
-## 1. Run the example
+For a guided first run, open the [orders workshop](../demos/orders-replay/tutorial/index.html) locally. Its four chapters use scripted workers and start a local dashboard for you. Follow the steps below when you want to run your own project with a configured worker.
 
-From the checkout:
+## Create your project
 
-```bash
-python3 -m ade demo
-python3 -m ade serve --port 8765
-```
-
-Keep the server terminal running. Open `http://127.0.0.1:8765`, paste the printed token, and select **Validate synthetic incremental order loads**.
-
-## 2. Inspect evidence
-
-Open **Artifacts**. The contract describes latest-version-wins CDC with tombstones. Select **Executed local validation** to inspect actual fixture results. The day column represents logical partitions; no physical warehouse partitions were tested.
-
-## 3. Review in chunks
-
-Select a passage with the mouse. Enter feedback and click **Save draft comment**. Repeat for other passages. These comments are persisted but do not queue revisions yet.
-
-Choose **Request changes** and click **Submit review**. Enter the review decision in the application dialog and click **Continue**. The original quotation, version, comment and submission are retained. The owner's work is queued; a model or external harness is still needed to revise it.
-
-After revision, inspect the agent's response and evidence, then mark the comment resolved. The stage cannot be approved while blocking comments remain unresolved. Selecting **Approve artifact** does not by itself advance a stage.
-
-## 4. Answer a question
-
-Open **Questions**, choose **Local fixtures**, and submit. Open **Memory** to see the recorded answer. The CLI reads exactly the same project state:
+From the checkout, start the workbench. This command prints the dashboard address and keeps serving it while the terminal is open.
 
 ```bash
-python3 -m ade call '{"action":"list"}'
+python3 -m ade serve
 ```
 
-Use the returned project ID:
+Open the printed address, select **+ New project**, and enter your goal. For example, enter “Add an orders YAML configuration.” Check that the project heading matches your request. Copy the project ID at the end of the URL if you plan to export the results.
+
+If you prefer the CLI, open another terminal, activate the [ADE environment](../README.md#choose-how-to-run-ade) and set the same projects root. It creates a separate config project and returns its ID. Choose one creation method for this exercise.
 
 ```bash
-python3 -m ade call '{"action":"get","project_id":"PROJECT_ID"}'
+PROJECT_ID="$(ade create --profile config 'Add an orders YAML configuration')"
+echo "$PROJECT_ID"
 ```
 
-## 5. Create real work
+## Work on two projects in the same repository
 
-Click **New project** and give a goal, for example: “Add an orders YAML configuration using the existing framework.” Initial keyword routing chooses `config`. For an explicit profile:
+Open a terminal in your local pipeline checkout and describe the first change.
 
 ```bash
-python3 -m ade call '{"action":"create","goal":"Add an orders YAML configuration","profile":"config"}'
+ade start "Make order retries safe"
 ```
 
-Configure a model as described in HARNESSES.md, or use an external harness. In the UI, **Run to next human decision** processes sequential jobs until input or approval is needed. **Run one agent** is useful when debugging a role. Job status and events show the durable outcome; a request acknowledgement alone is not completion.
+ADE opens a shell in the new project’s working folder. Run `ade continue` to begin. Type `exit` to return to your previous shell.
 
-## 6. Human gates
-
-Inspect the requirement/design/task-plan/validation/release artifacts and evidence. Approve the current gate with your own words, then continue. The validation gate is where you attach and inspect any externally executed development-run evidence; no automatic warehouse run occurs.
-
-If a worker died, pause the project, use the CLI `recover` action, then resume. Do not recover a job whose worker is still operating. Failed or blocked jobs can be retried with an explicit reason.
-
-## 7. Export
+To work on a second change, open another terminal in the same checkout.
 
 ```bash
-python3 -m ade export PROJECT_ID ./my-project-export
+ade start "Handle corrected order amounts"
 ```
 
-The destination must not exist. It contains project state (without active worker capabilities), all artifact versions, a human decision record and generated workspace files. Inspect contents before publishing. Runtime state and source excerpts are excluded from the repository package by default.
+Each terminal now works on its own project. To return to an existing project later, use `ade projects` from the checkout root and change into the listed directory. In scripts, `ade create` still prints a project ID.
+
+Each branch starts at the repository’s current commit. Local edits in the original checkout stay there. Agents read and write the project’s working copy. Review the changes with `git diff` and `git status`. You decide when to commit, merge or remove a worktree. A project derived from a Git-backed parent starts at the parent branch’s current commit. Commit any parent code you want in the child checkout first. Use `ade start --from-current "New goal"` inside the parent project to open a child shell with its review artifacts.
+
+The dashboard also creates a worktree when its configured source is a Git repository root. An ordinary source folder keeps the existing read-only source and separate output directory.
+
+## Run the next task
+
+With a [managed model configured](../README.md#choose-how-to-run-ade), select **Workflow → Run until input needed** to let jobs run sequentially until ADE needs your decision. **Run next task** executes one ready job. With an external harness, use its assigned job packet. **Activity** shows which agent ran and which attempt produced a result.
+
+In the same terminal, use the project ID to continue to the next decision.
+
+```bash
+ade continue "$PROJECT_ID"
+```
+
+When ADE pauses for approval, open the named stage in the dashboard. After reviewing the requirements, for example, record your own reason and continue.
+
+```bash
+ade approve "$PROJECT_ID" requirements 'The requirements cover the orders configuration I requested.'
+ade continue "$PROJECT_ID"
+```
+
+## Review a decision
+
+1. In **Workflow**, select the relevant stage. Find the agent’s task and open its **Artifact v1** or **Artifact v2** button. The artifact opens at the version produced by that attempt.
+2. Read the evidence before approving. For a retry fix, check the actual rows and amounts before and after the retry, then verify the passing report names the SQL version you intend to release.
+3. If a finding needs work, select the passage in the current artifact, enter your feedback, choose **Save draft comment**, then **Request changes → Submit review**. Check the revised artifact and resolve the comment once the evidence addresses it.
+4. When the evidence supports the decision, return to **Workflow**, select the approval button for the named stage and enter your reason. Validation approval accepts the test evidence. Routine defects can go back to development during testing.
+
+If a task is blocked, read the error in the agent’s **Work** tab before authorizing a retry. If a worker has stopped unexpectedly, pause the project, confirm that the worker has exited, use the CLI `recover` action, then resume.
+
+## Export the finished project
+
+When Workflow shows **Project complete**, open another terminal in the same checkout and use the same projects root as the dashboard. Paste your project ID when prompted. These commands create a new export folder containing the generated workspace, versioned artifacts and human decisions.
+
+```bash
+printf 'Project ID: '
+read -r ADE_EXPORT_PROJECT
+python3 -m ade export "$ADE_EXPORT_PROJECT" "./export-$ADE_EXPORT_PROJECT"
+```
+
+Open the export’s `decisions.md` to find your approval and inspect the final files under `workspace/`. If that export folder already exists, choose a new destination.

@@ -6,7 +6,7 @@
 2. **Per-deliverable role evaluation:** a separate evaluation agent inspects the subject's task, fixed criterion, completion and tool evidence. It returns pass, revise or blocked with findings.
 3. **System improvement:** retrospective identifies recurring defects, review burden and failed assumptions, then proposes scoped changes tested against regression and holdout cases.
 
-The architect, coordinator, writers, builders, reviewers and retro are all subject to normal role evaluation. The evaluator is assessed separately against benchmark cases to avoid an infinite evaluation chain. One model judging another is not independent proof of correctness.
+The architect, coordinator, writers, builders, reviewers and retro can request an independent evaluation when submitting their work. The evaluator is assessed separately against benchmark cases to avoid an infinite evaluation chain. One model judging another is not independent proof of correctness.
 
 ## Rubric
 
@@ -42,3 +42,11 @@ A separate agent received only the incremental-validation skill, contract and ca
 ## Measuring useful throughput
 
 Collect elapsed delivery time, human review time, interventions, revisions, blocked checks, escaped defects, model usage and accepted requirements. The runtime records events and usage where supplied, but does not yet provide a normalized productivity dashboard or dollar-cost accounting. Establish a human-only baseline and compare matched work before claiming a multiplier.
+
+## Review a single attempt
+
+Open **Evidence** in the project and select a run. You can also call the human CLI with `{"action":"attempt","project_id":"…","attempt_id":"…"}`. Each claim receives a new ID, even after a retry resets the attempt budget. Project exports retain these records.
+
+**Asked** shows questions from that attempt and any later human answer. **Received** shows answers supplied in the attempt packet. A supplied answer alone does not establish that the agent used it. A decision can cite the answer or an exact artifact version and explain the choice. That explanation comes from the agent. Tool events and the evaluator verdict are recorded independently.
+
+During approval, optionally select the recommendations you endorse and explain why in your own words. Leaving the selection empty records stage approval only. Earlier project records remain available in Activity. Missing attempt links in those records are unknown.

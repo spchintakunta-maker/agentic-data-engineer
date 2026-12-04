@@ -22,7 +22,7 @@ def result(text='Test artifact',**extra):
 class Base(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
-        self.home=Path(self.tmp.name); self.s=Store(self.home/'state'); self.p=self.s.create('Add a YAML file','config'); self.pid=self.p['id']
+        self.home=Path(self.tmp.name); self.s=Store(self.home/'state'); self.p=self.s.create('Add a YAML file','config', evaluation_policy='always'); self.pid=self.p['id']
     def finish_stage_jobs(self):
         with self.s.edit(self.pid) as p:
             for j in p['jobs']:
@@ -180,23 +180,43 @@ class ToolTests(Base):
             self.assertEqual(set(p),set(WORKFLOW['stages']))
             for names in p.values(): self.assertTrue(set(names)<=set(AGENTS))
 
+class ProjectsRootTests(unittest.TestCase):
+    def test_cli_and_store_share_root_and_respect_overrides(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            env = {'ADE_PROJECTS_ROOT': str(root/'projects'), 'ADE_HOME': str(root/'legacy')}
+            with unittest.mock.patch.dict(os.environ, env):
+                project = Store().create('Shared workspace')
+                result = subprocess.check_output([sys.executable, '-m', 'ade', 'call', '{"action":"list"}'], cwd=ROOT)
+                self.assertEqual(json.loads(result)['result'][0]['id'], project['id'])
+                self.assertEqual(Store(root/'override').home, (root/'override').resolve())
+                self.assertFalse((root/'legacy').exists())
+                del os.environ['ADE_PROJECTS_ROOT']
+                self.assertEqual(Store().home, (root/'legacy').resolve())
+
+
 class HTTPTests(Base):
     def setUp(self):
-        super().setUp(); self.server=LocalServer(Service(self.s),port=0,token='test-token')
+        super().setUp(); self.server=LocalServer(Service(self.s),port=0)
         threading.Thread(target=self.server.serve_forever,daemon=True).start()
         self.addCleanup(self.server.server_close); self.addCleanup(self.server.shutdown)
     def request(self,body,**headers):
-        h={'Authorization':'Bearer test-token','X-CSRF-Token':'test-token','Origin':self.server.origin,'Content-Type':'application/json',**headers}
+        h={'Origin':self.server.origin,'Content-Type':'application/json',**headers}
         req=urllib.request.Request(self.server.origin+'/api',data=json.dumps(body).encode(),headers=h)
         return urllib.request.urlopen(req,timeout=3)
     def test_ui_cli_share_state(self):
         q=self.s.question(self.pid,'Pick a key')
         with self.request({'action':'answer','project_id':self.pid,'question_id':q['id'],'answer':'order_id'}) as r: self.assertEqual(r.status,200)
         self.assertEqual(Store(self.home/'state').get(self.pid)['questions'][0]['answer'],'order_id')
-    def test_csrf_origin_and_token_denials(self):
-        for h in ({'Origin':'http://evil.test'},{'Authorization':'Bearer wrong'},{'X-CSRF-Token':'wrong'},{'Host':'evil.test'}):
+    def test_loopback_origin_denials(self):
+        for h in ({'Origin':'http://evil.test'},{'Origin':''},{'Origin':'null'},{'Host':'evil.test'}):
             with self.assertRaises(urllib.error.HTTPError) as c: self.request({'action':'list'},**h)
             self.assertEqual(c.exception.code,403)
+    def test_reject_form_submission(self):
+        with self.assertRaises(urllib.error.HTTPError) as c:
+            self.request({'action':'list'}, **{'Content-Type':'text/plain'})
+        self.assertEqual(c.exception.code,415)
     def test_static_ui(self):
         with urllib.request.urlopen(self.server.origin) as r:
             self.assertIn(b'Agentic Data Engineer',r.read()); self.assertIn("frame-ancestors 'none'",r.headers['Content-Security-Policy'])
@@ -232,6 +252,13 @@ class ExtendedTests(Base):
             def send(self,system,messages,tools):
                 context=json.loads(messages[0]['content'])
                 extra={'verdict':'pass','findings':[]} if 'evaluation_subject' in context else {}
+                if context['stage']=='design' and 'assignment_targets' in context:
+                    if 'architect-agent' in context['assignment_targets'] and 'requirements-agent' in context['assignment_targets']:
+                        extra['assignments']=[dict(key='design',agent='architect-agent',stage='design',task='Plan design',acceptance='Plan')]
+                    elif context['task']=='Plan design':
+                        extra['assignments']=[
+                            dict(key='impact',agent='change-impact-agent',stage='design',task='Check impact',acceptance='Report'),
+                            dict(key='final',agent='architect-agent',stage='design',task='Finalize design',acceptance='Design',depends_on=['impact'])]
                 return json.dumps(result('Scripted orchestration test, not real model evidence.',**extra)),[],{'role':'assistant','content':''},{}
         stages=[]
         for _ in range(10):

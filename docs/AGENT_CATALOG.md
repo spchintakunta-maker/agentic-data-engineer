@@ -5,14 +5,16 @@ Repository-owned contracts. These are not preinstalled personal skills. The runn
 | Agent | Parent | Responsibility |
 |---|---|---|
 | [coordinator-agent](../agents/coordinator-agent.md) | Human | Translate user goals and feedback into the smallest complete workflow |
+| [discovery-lead-agent](../agents/discovery-lead-agent.md) | coordinator-agent | Coordinate discovery and reconcile evidence across domains |
+| [development-lead-agent](../agents/development-lead-agent.md) | coordinator-agent | Coordinate implementation and communicate directly with the architect |
 | [requirements-agent](../agents/requirements-agent.md) | coordinator-agent | Establish measurable scope and business acceptance criteria |
-| [workflow-planner-agent](../agents/workflow-planner-agent.md) | coordinator-agent | Select stages and specialists appropriate to the task |
-| [task-planner-agent](../agents/task-planner-agent.md) | coordinator-agent | Break an accepted design into reviewable implementation tasks |
-| [change-impact-agent](../agents/change-impact-agent.md) | coordinator-agent | Identify effects of proposed changes and review feedback |
-| [code-discovery-agent](../agents/code-discovery-agent.md) | coordinator-agent | Find implementation patterns and relevant repository evidence |
-| [metadata-discovery-agent](../agents/metadata-discovery-agent.md) | coordinator-agent | Discover assets and contracts without reading data rows |
-| [business-discovery-agent](../agents/business-discovery-agent.md) | coordinator-agent | Find authoritative business definitions and semantic ambiguity |
-| [environment-discovery-agent](../agents/environment-discovery-agent.md) | coordinator-agent | Identify dialects, frameworks and execution constraints |
+| [workflow-planner-agent](../agents/workflow-planner-agent.md) | development-lead-agent | Select stages and specialists appropriate to the task |
+| [task-planner-agent](../agents/task-planner-agent.md) | development-lead-agent | Break an accepted design into reviewable implementation tasks |
+| [change-impact-agent](../agents/change-impact-agent.md) | architect-agent | Identify effects of proposed changes and review feedback |
+| [code-discovery-agent](../agents/code-discovery-agent.md) | discovery-lead-agent | Find implementation patterns and relevant repository evidence |
+| [metadata-discovery-agent](../agents/metadata-discovery-agent.md) | discovery-lead-agent | Discover assets and contracts without reading data rows |
+| [business-discovery-agent](../agents/business-discovery-agent.md) | discovery-lead-agent | Find authoritative business definitions and semantic ambiguity |
+| [environment-discovery-agent](../agents/environment-discovery-agent.md) | discovery-lead-agent | Identify dialects, frameworks and execution constraints |
 | [architect-agent](../agents/architect-agent.md) | coordinator-agent | Lead the integrated technical design across all sections |
 | [data-model-design-agent](../agents/data-model-design-agent.md) | architect-agent | Design entities, grains, keys and schema evolution |
 | [sql-design-agent](../agents/sql-design-agent.md) | architect-agent | Design SQL transformations and incremental semantics per DAG task |
@@ -26,12 +28,12 @@ Repository-owned contracts. These are not preinstalled personal skills. The runn
 | [cross-team-design-agent](../agents/cross-team-design-agent.md) | architect-agent | Coordinate explicit external dependencies |
 | [validation-design-agent](../agents/validation-design-agent.md) | architect-agent | Define independent acceptance and validation strategy |
 | [migration-design-agent](../agents/migration-design-agent.md) | architect-agent | Design schema migrations, historical corrections and rollback |
-| [sql-builder-agent](../agents/sql-builder-agent.md) | coordinator-agent | Implement SQL according to accepted contracts |
-| [python-builder-agent](../agents/python-builder-agent.md) | coordinator-agent | Implement bounded Python transformations |
-| [dag-builder-agent](../agents/dag-builder-agent.md) | coordinator-agent | Implement orchestration from accepted task contracts |
-| [config-builder-agent](../agents/config-builder-agent.md) | coordinator-agent | Add minimal framework-compliant configuration |
-| [integration-builder-agent](../agents/integration-builder-agent.md) | coordinator-agent | Implement adapters and contract boundaries |
-| [migration-builder-agent](../agents/migration-builder-agent.md) | coordinator-agent | Implement reviewed migration and backfill plans |
+| [sql-builder-agent](../agents/sql-builder-agent.md) | development-lead-agent | Implement SQL according to accepted contracts |
+| [python-builder-agent](../agents/python-builder-agent.md) | development-lead-agent | Implement bounded Python transformations |
+| [dag-builder-agent](../agents/dag-builder-agent.md) | development-lead-agent | Implement orchestration from accepted task contracts |
+| [config-builder-agent](../agents/config-builder-agent.md) | development-lead-agent | Add minimal framework-compliant configuration |
+| [integration-builder-agent](../agents/integration-builder-agent.md) | development-lead-agent | Implement adapters and contract boundaries |
+| [migration-builder-agent](../agents/migration-builder-agent.md) | development-lead-agent | Implement reviewed migration and backfill plans |
 | [testing-lead-agent](../agents/testing-lead-agent.md) | coordinator-agent | Coordinate specialist checks and aggregate evidence |
 | [schema-validation-agent](../agents/schema-validation-agent.md) | testing-lead-agent | Verify schema and compatibility contracts |
 | [profiling-agent](../agents/profiling-agent.md) | testing-lead-agent | Measure bounded synthetic or approved data samples |
@@ -45,13 +47,13 @@ Repository-owned contracts. These are not preinstalled personal skills. The runn
 | [e2e-validation-agent](../agents/e2e-validation-agent.md) | testing-lead-agent | Verify complete business outputs and execution sequences |
 | [performance-validation-agent](../agents/performance-validation-agent.md) | testing-lead-agent | Validate cost and performance assumptions |
 | [privacy-validation-agent](../agents/privacy-validation-agent.md) | testing-lead-agent | Validate privacy controls and access boundaries |
-| [sql-review-agent](../agents/sql-review-agent.md) | coordinator-agent | Independently review SQL correctness and maintainability |
-| [python-review-agent](../agents/python-review-agent.md) | coordinator-agent | Independently review Python correctness and safety |
-| [dag-review-agent](../agents/dag-review-agent.md) | coordinator-agent | Review orchestration and operational correctness |
-| [config-review-agent](../agents/config-review-agent.md) | coordinator-agent | Review configuration semantics and references |
+| [sql-review-agent](../agents/sql-review-agent.md) | development-lead-agent | Independently review SQL correctness and maintainability |
+| [python-review-agent](../agents/python-review-agent.md) | development-lead-agent | Independently review Python correctness and safety |
+| [dag-review-agent](../agents/dag-review-agent.md) | development-lead-agent | Review orchestration and operational correctness |
+| [config-review-agent](../agents/config-review-agent.md) | development-lead-agent | Review configuration semantics and references |
 | [architecture-review-agent](../agents/architecture-review-agent.md) | coordinator-agent | Independently assess design consistency and trade-offs |
 | [security-review-agent](../agents/security-review-agent.md) | coordinator-agent | Review permission and data-exposure risks |
-| [artifact-writer-agent](../agents/artifact-writer-agent.md) | coordinator-agent | Organize durable records without losing provenance |
+| [artifact-writer-agent](../agents/artifact-writer-agent.md) | coordinator-agent | Write a clear record of what happened and what the reader needs to decide |
 | [documentation-writer-agent](../agents/documentation-writer-agent.md) | coordinator-agent | Write concise technical documentation and human review packets |
 | [traceability-agent](../agents/traceability-agent.md) | coordinator-agent | Map requirements to implementation and evidence |
 | [evaluation-agent](../agents/evaluation-agent.md) | coordinator-agent | Assess each role against fixed criteria and provide actionable feedback |

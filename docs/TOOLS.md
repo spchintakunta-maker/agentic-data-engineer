@@ -4,6 +4,7 @@
 
 | Tool | Implemented behavior | Important boundary |
 |---|---|---|
+| `request_handoff` | Queue evaluated, versioned technical collaboration and return jobs | Role routes, bounded depth, design changes reopen approval; no human approval capability |
 | `list_agents` | Concise hierarchy and role descriptions | No bulk loading of skill bodies |
 | `list_artifacts`, `read_artifact` | Project-scoped inventory and immutable version reads | No arbitrary project selection by the worker |
 | `ask_question` | Persist a question, choices and recommendation | Cannot answer for the human |

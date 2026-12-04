@@ -11,6 +11,9 @@ SCHEMAS={}
 def schema(name,description,properties=None,required=None):
     SCHEMAS[name]={'name':name,'description':description,'input_schema':{'type':'object','properties':properties or {},'required':required or [],'additionalProperties':False}}
 S={'type':'string'}; A={'type':'array','items':S}
+schema('request_handoff','Request technical collaboration with versioned evidence. Finish this job before the target runs. Design changes return to design approval.',{'target':S,'kind':S,'task':S,'artifact_ids':A},['target','kind','task','artifact_ids'])
+schema('assign_work','Save assignments with stable keys and dependencies. Include template_id to use a listed task template, or omit it for custom work.',{'assignments':{'type':'array','items':{'type':'object'}}},['assignments'])
+schema('get_status','Read project stage, assignment owners, dependencies and status.')
 schema('list_agents','List concise agent descriptions and hierarchy; retrieve no skill bodies.')
 schema('list_artifacts','List artifact IDs, owners, stages and current versions; not their bodies.')
 schema('read_artifact','Read a specific project artifact, optionally at an immutable version.',{'artifact_id':S,'version':{'type':'integer'}},['artifact_id'])
@@ -41,6 +44,8 @@ def source_path(root,path):
     require(not any(x in rel.name.lower() for x in ('secret','credential','token','private_key')),'Potential credential file is denied')
     target=(root/rel).resolve()
     require(target.is_relative_to(root),'Symlink escapes source root')
+    require(not any(p.startswith('.') or p in DENIED_PARTS for p in target.relative_to(root).parts),'Protected target path')
+    require(not any(x in target.name.lower() for x in ('secret','credential','token','private_key')),'Potential credential file is denied')
     require(target.is_file() and target.suffix in ALLOWED_SUFFIX,'Only supported text files are readable')
     require(target.stat().st_size<=128000,'Source file exceeds 128 KB')
     return target
@@ -57,18 +62,44 @@ class Broker:
         for k,v in args.items():
             t=spec['properties'][k]['type']; require(isinstance(v,{'string':str,'array':list,'object':dict,'integer':int}[t]),'Invalid argument type: '+k)
         s=self.store; pid=self.pid
-        if name=='list_agents': result=[{'name':a['name'],'parent':a['parent'],'description':a['description']} for a in AGENTS.values()]
+        binding = s.get(pid).get("worktree") if name in {
+            "list_source", "read_source", "list_workspace", "read_workspace", "write_workspace", "check_workspace"
+        } else None
+        if binding:
+            from .worktrees import checked_path
+            self.source = checked_path(binding)
+        if name=='request_handoff':
+            from .orchestration import request
+            result=request(s,pid,self.job,**args)
+        elif name=='assign_work':
+            from .orchestration import plan_assignments
+            with s.edit(pid) as project:
+                job = next((j for j in project['jobs'] if j['id']==self.job['id']), None)
+                require(job and job['status']=='running' and job.get('lease')==self.job.get('lease')
+                        and job['input_epoch']==project['epoch'] and project['status']=='active','Expired assignment')
+                require(project.get('evaluation_policy')=='on_request','Submit assignments with the evaluated completion')
+                plan_assignments(project, job, args['assignments'], publish=True)
+                result = {j['plan_key']:j['id'] for j in project['jobs'] if j.get('assigned_by_job')==job['id']}
+        elif name=='get_status':
+            project = s.get(pid)
+            result = {'stage':project['stage'], 'jobs':[
+                {k:j[k] for k in ('id','agent','task','stage','status','depends_on') if k in j}
+                for j in project['jobs']]}
+        elif name=='list_agents': result=[{'name':a['name'],'parent':a['parent'],'description':a['description']} for a in AGENTS.values()]
         elif name=='list_artifacts': result=[{k:a[k] for k in ('id','title','owner','stage')}|{'version':a['versions'][-1]['version']} for a in s.get(pid)['artifacts'].values()]
         elif name=='read_artifact':
             from .store import version
             result=version(s.get(pid),args['artifact_id'],args.get('version'))
         elif name=='ask_question':
             require(2<=len(args['options'])<=3 and all(isinstance(o,str) for o in args['options']) and args['recommended'] in args['options'],'Questions require 2–3 options and a valid recommendation')
-            result=s.question(pid,owner=self.agent,**args)
-        elif name=='read_memory': result=s.memory(pid,self.agent)
+            result=s.question(pid,owner=self.agent,job_id=self.job['id'],attempt_id=self.job.get('attempt_id'),**args)
+        elif name=='read_memory':
+            result=s.memory(pid,self.agent)
+            trace=s.get(pid).get('attempts',{}).get(self.job.get('attempt_id'),{})
+            result.update(trace.get('shared_memory',{}))
         elif name in ('list_workspace','read_workspace','write_workspace','check_workspace'):
             from .store import digest, put_artifact
-            root=s.home/'workspaces'/pid
+            root=self.source if binding else s.home/'workspaces'/pid
             if name=='list_workspace':
                 result=[{'path':a['workspace_path'],'artifact_id':a['id'],'version':a['versions'][-1]['version']} for a in s.get(pid)['artifacts'].values() if a.get('workspace_path')]
             elif name=='write_workspace':
@@ -78,11 +109,19 @@ class Broker:
                 require(rel.suffix in ALLOWED_SUFFIX,'Unsupported generated file type')
                 require(0<len(args['text'])<=128000,'Generated text must be 1–128000 characters')
                 root.mkdir(parents=True,exist_ok=True)
+                if binding:
+                    require(not any((root / part).is_symlink() for part in (rel, *rel.parents)),
+                            'Workspace write through a symlink is denied')
                 target=(root/rel).resolve(); require(target.is_relative_to(root.resolve()),'Workspace path escapes root')
                 aid='file-'+digest(str(rel))[:20]
                 target.parent.mkdir(parents=True,exist_ok=True)
                 with s.edit(pid) as p:
-                    a=put_artifact(p,aid,str(rel),args['text'],self.agent,self.job['stage']); a['workspace_path']=str(rel)
+                    stage = self.job['stage']
+                    original = p['artifacts'].get(aid, {})
+                    repair = stage=='validate' and original.get('stage')=='build' and self.agent.endswith('-builder-agent')
+                    a=put_artifact(p,aid,str(rel),args['text'],self.agent,'build' if repair else stage,
+                                   attempt_id=self.job.get('attempt_id'),repair_stage=stage if repair else None)
+                    a['workspace_path']=str(rel)
                     # The running writer knows its own file changes. Other leases become stale.
                     j=next((j for j in p['jobs'] if j['id']==self.job['id']),None)
                     if j: j['input_epoch']=p['epoch']
@@ -136,7 +175,7 @@ class Broker:
         elif name=='propose_lesson': result=s.propose_lesson(pid,**args)
         else: raise ValueError('Unknown tool')
         with s.edit(pid) as p:
-            event(p,'tool_result',job=self.job['id'],agent=self.agent,tool=name,arguments=args,result=result)
+            event(p,'tool_result',attempt_id=self.job.get('attempt_id'),job=self.job['id'],agent=self.agent,tool=name,arguments=args,result=result)
         return result
 
 if __name__=='__main__':

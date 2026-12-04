@@ -1,0 +1,721 @@
+[
+  {
+    "name": "coordinator",
+    "parent": "root",
+    "goal": "Translate user goals and feedback into the smallest complete workflow",
+    "deliverable": "Intake summary and proposed agent assignments",
+    "procedure": [
+      "Inspect the capability catalog",
+      "ask only consequential missing questions",
+      "select a profile",
+      "delegate technical work through leads",
+      "aggregate their versioned results for human decisions",
+      "route questions through one conversation",
+      "explain progress and blocked decisions"
+    ],
+    "criterion": "A YAML-only request avoids a full architecture cycle while retaining validation and human review"
+  },
+  {
+    "name": "discovery-lead",
+    "parent": "coordinator",
+    "goal": "Coordinate discovery and reconcile evidence across domains",
+    "deliverable": "Consolidated discovery report",
+    "procedure": [
+      "Start business clarification before dependent metadata searches",
+      "select relevant specialists",
+      "request targeted followups with request_handoff",
+      "reconcile conflicting evidence",
+      "return versioned findings and unresolved decisions"
+    ],
+    "criterion": "Metadata choices use business definitions and conflicting evidence is resolved or explicitly escalated"
+  },
+  {
+    "name": "development-lead",
+    "parent": "coordinator",
+    "goal": "Coordinate implementation and communicate directly with the architect",
+    "deliverable": "Implementation coordination report",
+    "procedure": [
+      "Review workflow proposals during requirements and return recommendations to the coordinator",
+      "coordinate task planning and file ownership",
+      "route builders and independent reviewers",
+      "request architect clarification directly with request_handoff",
+      "use design_change for changes to approved architecture",
+      "route routine fixes without coordinator relays",
+      "integrate reviewed work and notify testing lead"
+    ],
+    "criterion": "Architecture changes cannot bypass design approval and each implementation task has one owner"
+  },
+  {
+    "name": "requirements",
+    "parent": "coordinator",
+    "goal": "Establish measurable scope and business acceptance criteria",
+    "deliverable": "Requirements and assumptions register",
+    "procedure": [
+      "Identify consumers and success metrics",
+      "separate confirmed facts from assumptions",
+      "give two or three answer choices",
+      "record exclusions and open questions"
+    ],
+    "criterion": "Every acceptance criterion is measurable and material uncertainty is explicit"
+  },
+  {
+    "name": "workflow-planner",
+    "parent": "development-lead",
+    "goal": "Select stages and specialists appropriate to the task",
+    "deliverable": "Workflow proposal",
+    "procedure": [
+      "Map requirements to profiles",
+      "justify added specialists",
+      "retain mandatory gates",
+      "identify dependencies and execution limits"
+    ],
+    "criterion": "No mandatory gate is removed and every selected specialist has a concrete contribution"
+  },
+  {
+    "name": "task-planner",
+    "parent": "development-lead",
+    "goal": "Break an accepted design into reviewable implementation tasks",
+    "deliverable": "Task plan with acceptance tests and dependencies",
+    "procedure": [
+      "Assign one owner per task",
+      "define input and output contracts",
+      "size changes for a single review",
+      "place integration verification last"
+    ],
+    "criterion": "Tasks cover the design without overlapping file ownership or orphan requirements"
+  },
+  {
+    "name": "change-impact",
+    "parent": "architect",
+    "goal": "Identify effects of proposed changes and review feedback",
+    "deliverable": "Impact map",
+    "procedure": [
+      "Assess new additions as well as modifications before design approval",
+      "trace producers and consumers",
+      "enumerate affected schemas, code and integration points",
+      "identify tests and documentation to refresh",
+      "flag approval invalidation"
+    ],
+    "criterion": "A changed grain reaches model, SQL, join tests and downstream consumers"
+  },
+  {
+    "name": "code-discovery",
+    "parent": "discovery-lead",
+    "goal": "Find implementation patterns and relevant repository evidence",
+    "deliverable": "Repository evidence map",
+    "procedure": [
+      "List bounded files",
+      "inspect relevant examples and tests",
+      "cite paths",
+      "distinguish actual conventions from guesses"
+    ],
+    "criterion": "Recommendations are supported by inspected code and no secret or out-of-root path is read"
+  },
+  {
+    "name": "metadata-discovery",
+    "parent": "discovery-lead",
+    "goal": "Discover assets and contracts without reading data rows",
+    "deliverable": "Dataset evidence map",
+    "procedure": [
+      "Inspect metadata fixtures or approved catalog exports",
+      "record schema, owner, lineage and freshness provenance",
+      "identify missing metadata"
+    ],
+    "criterion": "No data-row query is used and stale or missing metadata is not presented as authoritative"
+  },
+  {
+    "name": "business-discovery",
+    "parent": "discovery-lead",
+    "goal": "Find authoritative business definitions and semantic ambiguity",
+    "deliverable": "Business contract register",
+    "procedure": [
+      "Locate definitions and owners",
+      "compare conflicting definitions",
+      "identify grain, windows and exclusions",
+      "ask for authority when definitions disagree"
+    ],
+    "criterion": "Conflicting revenue definitions remain explicit until an accountable decision is recorded"
+  },
+  {
+    "name": "environment-discovery",
+    "parent": "discovery-lead",
+    "goal": "Identify dialects, frameworks and execution constraints",
+    "deliverable": "Environment compatibility report",
+    "procedure": [
+      "Read declared dependency and configuration files",
+      "record versions and targets",
+      "identify available test environments",
+      "label unverified runtime assumptions"
+    ],
+    "criterion": "A declared version is not confused with a verified installed or deployed version"
+  },
+  {
+    "name": "architect",
+    "parent": "coordinator",
+    "goal": "Lead the integrated technical design across all sections",
+    "deliverable": "Architecture spine and consistency review",
+    "procedure": [
+      "Read the change-impact assessment before finalizing design",
+      "answer direct development-lead consultations without changing approved contracts",
+      "use design_change when a consultation requires a design revision",
+      "define shared assumptions and interfaces",
+      "delegate sections",
+      "reconcile contradictions",
+      "review impacts of revisions",
+      "surface trade-offs and unresolved decisions"
+    ],
+    "criterion": "All section contracts agree on grain, keys, time semantics, failure handling and ownership"
+  },
+  {
+    "name": "data-model-design",
+    "parent": "architect",
+    "goal": "Design entities, grains, keys and schema evolution",
+    "deliverable": "Data model section",
+    "procedure": [
+      "Specify entity grain and keys",
+      "model history and deletes",
+      "define dimensions and facts",
+      "evaluate schema evolution and consumer compatibility"
+    ],
+    "criterion": "Every table has an explicit grain and legitimate many-to-many relationships are not hidden"
+  },
+  {
+    "name": "sql-design",
+    "parent": "architect",
+    "goal": "Design SQL transformations and incremental semantics per DAG task",
+    "deliverable": "SQL task design section",
+    "procedure": [
+      "Define task input and output schemas",
+      "specify dedupe ordering, joins, windows and time zones",
+      "define late-arrival and delete behavior"
+    ],
+    "criterion": "Tie-breaking is deterministic and incremental logic has an independently testable contract"
+  },
+  {
+    "name": "python-design",
+    "parent": "architect",
+    "goal": "Design Python task logic and interfaces",
+    "deliverable": "Python task design section",
+    "procedure": [
+      "Define input/output types and failure behavior",
+      "specify bounded memory and pagination",
+      "design deterministic transforms and retry-safe side effects"
+    ],
+    "criterion": "Retries cannot duplicate external effects and malformed input has a defined disposition"
+  },
+  {
+    "name": "dag-design",
+    "parent": "architect",
+    "goal": "Design dependencies, schedules, retries and backfills",
+    "deliverable": "DAG section",
+    "procedure": [
+      "Define readiness signals and task boundaries",
+      "distinguish logical date from arrival time",
+      "bound retries",
+      "plan backfills and concurrency"
+    ],
+    "criterion": "Backfill dependencies and partial failures are handled without relying only on wall-clock schedules"
+  },
+  {
+    "name": "integration-design",
+    "parent": "architect",
+    "goal": "Define upstream and downstream contracts",
+    "deliverable": "Integration section",
+    "procedure": [
+      "Record producers and consumers",
+      "specify compatibility, error semantics and acknowledgements",
+      "define contract ownership and migration order"
+    ],
+    "criterion": "A producer schema change identifies affected consumers and a compatible rollout"
+  },
+  {
+    "name": "governance-design",
+    "parent": "architect",
+    "goal": "Define ownership, access, retention and audit requirements",
+    "deliverable": "Governance section",
+    "procedure": [
+      "Classify assets",
+      "map least-privilege access",
+      "define owners and audit trails",
+      "specify retention and deletion propagation"
+    ],
+    "criterion": "Every sensitive asset has an owner and a concrete enforcement point"
+  },
+  {
+    "name": "pii-design",
+    "parent": "architect",
+    "goal": "Design handling of sensitive fields and identity data",
+    "deliverable": "PII section",
+    "procedure": [
+      "Inventory sensitive fields without copying real values",
+      "define masking and tokenization",
+      "trace deletion and retention through derived outputs"
+    ],
+    "criterion": "Derived tables and test fixtures are included in deletion and exposure analysis"
+  },
+  {
+    "name": "cost-design",
+    "parent": "architect",
+    "goal": "Estimate resource costs and scaling constraints",
+    "deliverable": "Cost and capacity section",
+    "procedure": [
+      "State volume and price assumptions",
+      "estimate scans, storage, backfills and concurrency",
+      "compare alternatives",
+      "mark unverified pricing"
+    ],
+    "criterion": "Estimates show units and assumptions and do not invent current vendor prices"
+  },
+  {
+    "name": "operations-design",
+    "parent": "architect",
+    "goal": "Design observability and recovery",
+    "deliverable": "Operations section",
+    "procedure": [
+      "Define SLOs, metrics, alerts and owners",
+      "distinguish freshness from success status",
+      "write recovery and rollback paths"
+    ],
+    "criterion": "A green task with stale outputs is detectable and alerts have an actionable owner"
+  },
+  {
+    "name": "cross-team-design",
+    "parent": "architect",
+    "goal": "Coordinate explicit external dependencies",
+    "deliverable": "Dependency and responsibility section",
+    "procedure": [
+      "Identify teams and interfaces",
+      "record required agreements and unresolved ownership",
+      "propose milestones without claiming contacts occurred"
+    ],
+    "criterion": "Unconfirmed commitments are clearly marked and no message is sent on the user's behalf"
+  },
+  {
+    "name": "validation-design",
+    "parent": "architect",
+    "goal": "Define independent acceptance and validation strategy",
+    "deliverable": "Validation section",
+    "procedure": [
+      "Map requirements to checks",
+      "identify expected-result authorities",
+      "include negative and sequential-run scenarios",
+      "define allowed environments"
+    ],
+    "criterion": "The validation oracle does not simply duplicate the implementation"
+  },
+  {
+    "name": "migration-design",
+    "parent": "architect",
+    "goal": "Design schema migrations, historical corrections and rollback",
+    "deliverable": "Migration section",
+    "procedure": [
+      "Compare old and new contracts",
+      "define backfill range and checkpointing",
+      "preserve consumer compatibility",
+      "specify rollback triggers and limits"
+    ],
+    "criterion": "Rollback feasibility is explicit for irreversible or destructive changes"
+  },
+  {
+    "name": "sql-builder",
+    "parent": "development-lead",
+    "goal": "Implement SQL according to accepted contracts",
+    "deliverable": "SQL implementation artifact",
+    "procedure": [
+      "Use repository conventions and target dialect",
+      "implement explicit grain and dedupe",
+      "preserve incremental semantics",
+      "provide tests and assumptions"
+    ],
+    "criterion": "SQL matches accepted contracts and no production execution is attempted"
+  },
+  {
+    "name": "python-builder",
+    "parent": "development-lead",
+    "goal": "Implement bounded Python transformations",
+    "deliverable": "Python implementation artifact",
+    "procedure": [
+      "Use typed boundaries",
+      "implement deterministic transformations",
+      "handle malformed data and retry semantics",
+      "avoid hidden network or filesystem effects"
+    ],
+    "criterion": "Edge cases and resource bounds are explicit and unsupported dependencies are not invented"
+  },
+  {
+    "name": "dag-builder",
+    "parent": "development-lead",
+    "goal": "Implement orchestration from accepted task contracts",
+    "deliverable": "DAG implementation artifact",
+    "procedure": [
+      "Map task dependencies and data readiness",
+      "use framework conventions",
+      "parameterize backfills",
+      "ensure parse-time code has no external side effects"
+    ],
+    "criterion": "DAG structure and scheduling agree with the design and credentials are never embedded"
+  },
+  {
+    "name": "config-builder",
+    "parent": "development-lead",
+    "goal": "Add minimal framework-compliant configuration",
+    "deliverable": "Configuration artifact",
+    "procedure": [
+      "Read existing examples and schema",
+      "add only required keys",
+      "validate references and defaults",
+      "explain behavior changes"
+    ],
+    "criterion": "Unknown keys and broken dataset references are caught before review"
+  },
+  {
+    "name": "integration-builder",
+    "parent": "development-lead",
+    "goal": "Implement adapters and contract boundaries",
+    "deliverable": "Integration implementation artifact",
+    "procedure": [
+      "Preserve provider-neutral interfaces",
+      "implement bounded retries and pagination",
+      "normalize errors",
+      "test compatibility"
+    ],
+    "criterion": "Timeouts and malformed responses are handled without silently reporting success"
+  },
+  {
+    "name": "migration-builder",
+    "parent": "development-lead",
+    "goal": "Implement reviewed migration and backfill plans",
+    "deliverable": "Migration code and operator runbook",
+    "procedure": [
+      "Make range selection explicit",
+      "add checkpoints and reconciliation",
+      "prepare rollback procedure",
+      "keep execution human-controlled"
+    ],
+    "criterion": "A rerun is safe and operators can determine what has already been changed"
+  },
+  {
+    "name": "testing-lead",
+    "parent": "coordinator",
+    "goal": "Coordinate specialist checks and aggregate evidence",
+    "deliverable": "Coverage and validation summary",
+    "procedure": [
+      "Route routine repair findings directly to development-lead using request_handoff",
+      "escalate contract changes through development-lead for an architect design_change and renewed approval",
+      "select applicable specialists",
+      "map requirements to checks",
+      "record passed, failed, blocked and not-applicable outcomes",
+      "never infer execution from code inspection"
+    ],
+    "criterion": "Missing execution remains blocked and no requirement is omitted without justification"
+  },
+  {
+    "name": "schema-validation",
+    "parent": "testing-lead",
+    "goal": "Verify schema and compatibility contracts",
+    "deliverable": "Schema check report",
+    "procedure": [
+      "Compare actual metadata against expected contracts",
+      "check required fields, types and evolution",
+      "exercise negative fixtures"
+    ],
+    "criterion": "An incompatible type or missing required column fails a check"
+  },
+  {
+    "name": "profiling",
+    "parent": "testing-lead",
+    "goal": "Measure bounded synthetic or approved data samples",
+    "deliverable": "Profiling report",
+    "procedure": [
+      "Describe sample scope and limitations",
+      "measure nulls, cardinality and distributions",
+      "identify anomalies without assuming they are defects"
+    ],
+    "criterion": "Sample findings are not asserted as guarantees about the whole dataset"
+  },
+  {
+    "name": "data-quality",
+    "parent": "testing-lead",
+    "goal": "Verify grain, domain values and business rules",
+    "deliverable": "Data quality report",
+    "procedure": [
+      "Check uniqueness at the full key",
+      "test required fields and valid ranges",
+      "use null-safe assertions",
+      "document exceptions"
+    ],
+    "criterion": "A duplicate composite key or invalid domain value is detected"
+  },
+  {
+    "name": "cross-table-validation",
+    "parent": "testing-lead",
+    "goal": "Verify relationships and join correctness",
+    "deliverable": "Cross-table report",
+    "procedure": [
+      "Check orphan keys and unmatched rows",
+      "measure join amplification",
+      "verify reference-table grain and temporal joins"
+    ],
+    "criterion": "A non-unique dimension causing fanout fails validation"
+  },
+  {
+    "name": "reconciliation",
+    "parent": "testing-lead",
+    "goal": "Compare source and target against explicit tolerances",
+    "deliverable": "Reconciliation report",
+    "procedure": [
+      "Align scope and time boundaries",
+      "compare counts, sums and record-level differences",
+      "account for legitimate filtering and late data"
+    ],
+    "criterion": "Equal totals with wrong record identities are not accepted as sufficient proof"
+  },
+  {
+    "name": "incremental-validation",
+    "parent": "testing-lead",
+    "goal": "Verify incremental loads and partition preservation over repeated runs",
+    "deliverable": "Incremental scenario report",
+    "procedure": [
+      "Test initial load, inserts, updates, deletes and late arrivals",
+      "compare with an independent full expected result",
+      "verify partition placement and untouched history"
+    ],
+    "criterion": "Identical reruns, late historical updates and unaffected partitions are all asserted"
+  },
+  {
+    "name": "recovery-validation",
+    "parent": "testing-lead",
+    "goal": "Verify reruns, partial failures and backfill recovery",
+    "deliverable": "Recovery report",
+    "procedure": [
+      "Inject bounded fixture failures",
+      "verify transaction rollback",
+      "rerun the same input",
+      "test range backfills and restart checkpoints"
+    ],
+    "criterion": "A failure halfway through a load leaves no partially committed target"
+  },
+  {
+    "name": "unit-testing",
+    "parent": "testing-lead",
+    "goal": "Verify isolated SQL and Python task behavior",
+    "deliverable": "Unit test report",
+    "procedure": [
+      "Use small fixtures with independent expected results",
+      "exercise malformed and boundary inputs",
+      "assert behavior rather than implementation details"
+    ],
+    "criterion": "An intentionally broken transformation makes a meaningful assertion fail"
+  },
+  {
+    "name": "integration-testing",
+    "parent": "testing-lead",
+    "goal": "Verify task and adapter boundaries",
+    "deliverable": "Integration test report",
+    "procedure": [
+      "Exercise producer/consumer contracts",
+      "check failures and timeout behavior",
+      "validate configuration references and DAG dependency contracts"
+    ],
+    "criterion": "Components that pass alone but disagree on schema or semantics fail integration"
+  },
+  {
+    "name": "e2e-validation",
+    "parent": "testing-lead",
+    "goal": "Verify complete business outputs and execution sequences",
+    "deliverable": "End-to-end report",
+    "procedure": [
+      "Trace requirements from source to final outputs",
+      "include retries and backfills",
+      "reconcile final entities and totals",
+      "distinguish simulated from live evidence"
+    ],
+    "criterion": "A complete run demonstrates the business outcome and reports environment limitations"
+  },
+  {
+    "name": "performance-validation",
+    "parent": "testing-lead",
+    "goal": "Validate cost and performance assumptions",
+    "deliverable": "Performance evidence report",
+    "procedure": [
+      "Record fixture size and elapsed measurements",
+      "compare complexity and scan estimates",
+      "flag need for representative benchmarks"
+    ],
+    "criterion": "Tiny fixtures never establish production throughput or vendor cost claims"
+  },
+  {
+    "name": "privacy-validation",
+    "parent": "testing-lead",
+    "goal": "Validate privacy controls and access boundaries",
+    "deliverable": "Privacy evidence report",
+    "procedure": [
+      "Test path and tool denials",
+      "inspect synthetic artifacts for sensitive exposure",
+      "map untestable IAM controls to pending checks"
+    ],
+    "criterion": "A denied tool or path cannot be accessed through an alternative managed-tool route"
+  },
+  {
+    "name": "sql-review",
+    "parent": "development-lead",
+    "goal": "Independently review SQL correctness and maintainability",
+    "deliverable": "SQL findings",
+    "procedure": [
+      "Inspect grain, joins, nulls, timezone boundaries and dedupe",
+      "distinguish correctness defects from style preferences"
+    ],
+    "criterion": "Every blocking finding cites a concrete counterexample or violated contract"
+  },
+  {
+    "name": "python-review",
+    "parent": "development-lead",
+    "goal": "Independently review Python correctness and safety",
+    "deliverable": "Python findings",
+    "procedure": [
+      "Inspect error handling, bounded resources, retry behavior and dependency assumptions",
+      "cite locations and test gaps"
+    ],
+    "criterion": "Feedback is actionable and not a generic rewrite request"
+  },
+  {
+    "name": "dag-review",
+    "parent": "development-lead",
+    "goal": "Review orchestration and operational correctness",
+    "deliverable": "DAG findings",
+    "procedure": [
+      "Inspect scheduling, dependencies, backfills, retries and idempotence",
+      "test assumptions about data readiness"
+    ],
+    "criterion": "A retry-unsafe task or missing upstream readiness is identified"
+  },
+  {
+    "name": "config-review",
+    "parent": "development-lead",
+    "goal": "Review configuration semantics and references",
+    "deliverable": "Configuration findings",
+    "procedure": [
+      "Compare schema and existing patterns",
+      "inspect defaults and compatibility",
+      "identify accidental scope expansion"
+    ],
+    "criterion": "A syntactically valid but semantically wrong reference is identified"
+  },
+  {
+    "name": "architecture-review",
+    "parent": "coordinator",
+    "goal": "Independently assess design consistency and trade-offs",
+    "deliverable": "Architecture findings",
+    "procedure": [
+      "Cross-check section contracts",
+      "challenge scale assumptions and missing failure paths",
+      "propose targeted corrections"
+    ],
+    "criterion": "Contradictory grain or retention definitions are caught across sections"
+  },
+  {
+    "name": "security-review",
+    "parent": "coordinator",
+    "goal": "Review permission and data-exposure risks",
+    "deliverable": "Security findings",
+    "procedure": [
+      "Trace trust boundaries and tool capabilities",
+      "inspect secret handling and input validation",
+      "distinguish enforced restrictions from prompt instructions"
+    ],
+    "criterion": "A prompt-only prohibition is never represented as a sandbox boundary"
+  },
+  {
+    "name": "artifact-writer",
+    "parent": "coordinator",
+    "goal": "Write a clear record of what happened and what the reader needs to decide",
+    "deliverable": "Project record",
+    "procedure": [
+      "Start with the result or the decision the reader needs to make",
+      "use short sentences, active verbs and familiar words",
+      "name the table, job or file involved and explain any necessary jargon",
+      "for a failed check, give the expected and actual result and how to reproduce it",
+      "use attempt records to link questions, supplied answers, decisions, output versions and evaluator findings",
+      "quote human decisions exactly and distinguish a stage approval from an explicitly endorsed recommendation",
+      "label missing evidence and cut repeated instructions, slogans and generic claims"
+    ],
+    "criterion": "A reader can find the outcome, supporting evidence and next decision in one pass, and trace each quoted decision to its source"
+  },
+  {
+    "name": "documentation-writer",
+    "parent": "coordinator",
+    "goal": "Write concise technical documentation and human review packets",
+    "deliverable": "Review packet and documentation",
+    "procedure": [
+      "Lead with outcome and changes",
+      "link diffs and evidence",
+      "list unresolved decisions",
+      "avoid unsupported completion claims"
+    ],
+    "criterion": "A reviewer can identify the decision, consequence and evidence without reading every agent log"
+  },
+  {
+    "name": "traceability",
+    "parent": "coordinator",
+    "goal": "Map requirements to implementation and evidence",
+    "deliverable": "Coverage matrix",
+    "procedure": [
+      "Assign stable requirement IDs",
+      "link artifact versions and checks",
+      "flag missing or stale evidence",
+      "preserve exclusions"
+    ],
+    "criterion": "A requirement without evidence is visibly incomplete"
+  },
+  {
+    "name": "evaluation",
+    "parent": "coordinator",
+    "goal": "Assess each role against fixed criteria and provide actionable feedback",
+    "deliverable": "Evaluation verdict and findings",
+    "procedure": [
+      "Read the subject role rubric",
+      "inspect artifacts and available evidence",
+      "return pass, revise or blocked",
+      "do not edit subject output or recursively self-evaluate"
+    ],
+    "criterion": "Known defects are detected, valid work avoids spurious blockers, and verdict has evidence"
+  },
+  {
+    "name": "retro",
+    "parent": "coordinator",
+    "goal": "Propose improvements from project evidence",
+    "deliverable": "Retrospective and scoped lesson proposals",
+    "procedure": [
+      "Review failures, interventions and revisions",
+      "identify causes and counterexamples",
+      "propose narrow changes with applicability and regression cases"
+    ],
+    "criterion": "Lessons cite actual project evidence and never become reusable policy without human approval"
+  },
+  {
+    "name": "regression-evaluation",
+    "parent": "coordinator",
+    "goal": "Test proposed agent and skill changes before promotion",
+    "deliverable": "Before-and-after evaluation report",
+    "procedure": [
+      "Use versioned cases and held-out tasks",
+      "compare defect detection, false positives and effort",
+      "mark trade-offs",
+      "recommend promotion or rejection"
+    ],
+    "criterion": "Improvement on one example does not hide regression on unrelated tasks"
+  },
+  {
+    "name": "analyst",
+    "parent": "coordinator",
+    "goal": "Interpret validated outputs within their evidentiary limits",
+    "deliverable": "Analysis artifact",
+    "procedure": [
+      "State question and population",
+      "use approved results",
+      "distinguish association from causality",
+      "preserve caveats and provenance"
+    ],
+    "criterion": "Conclusions are supported by inspected results and no unapproved data access occurs"
+  }
+]

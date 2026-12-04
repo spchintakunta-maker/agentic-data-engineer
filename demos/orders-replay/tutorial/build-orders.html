@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutorial 1 · Build an orders table from scratch | ADE orders workshop</title><link rel="stylesheet" href="workshop.css">
+</head><body class="lesson"><div class="mast"><a class="brand" href="index.html"><span class="brandmark" aria-hidden="true">▥</span> ADE <span class="brand-name">/ &nbsp; Orders workshop</span></a><a href="index.html#tutorials">Tutorial index</a></div><header class="lesson-title"><p class="course-label">Tutorial 01 of 04</p><h1>Build an orders table from scratch</h1><p>Turn two deliveries of order data into a revenue report.</p></header>
+<div class="lesson-content"><main id="build"><p>You supply the request and review the evidence. ADE’s SQL builder writes the model. Begin with two synthetic deliveries and an empty project.</p>
+<p><b>Before you start.</b> Finish <a href="setup.html">workbench setup</a>, then use that same terminal. You will create the first project here. Before approving anything, check that the browser heading starts with “Build an orders table”. <a href="index.html#review-help">How to review an artifact</a></p>
+<article>
+<h3>1. Read the input dataset</h3>
+<p>This prints the CSV header and both source rows. Each row describes an order: <code>order_id</code> identifies it, <code>amount</code> is its value in US dollars, and <code>batch</code> identifies the delivery in which it arrived.</p>
+<div class="command"><pre><code>cat seeds/orders.csv</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+<p><strong>Check your result.</strong> Batch 1 contains order 1010 for $80. Batch 2 contains order 1042 for $40. There are no customer records or real transactions.</p>
+<table><caption>Orders delivered by the source</caption><thead><tr><th>batch</th><th>order_id</th><th>amount (USD)</th></tr></thead><tbody><tr><td>1</td><td>1010</td><td>80</td></tr><tr><td>2</td><td>1042</td><td>40</td></tr></tbody></table>
+</article>
+<article>
+<h3 id="start-project">2. Start the orders project</h3>
+<p><b>Project request</b></p><blockquote>Build an orders table from the two source deliveries and report total revenue.</blockquote><p>The command below submits that request. The coordinator and leads assign the build, review and validation work. You review the evidence when ADE asks for a decision. This workshop uses scripted workers and runs dbt locally.</p>
+<div class="command"><pre><code>ade start &#x27;Build an orders table from the two source deliveries and report total revenue.&#x27;</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+<p>ADE opens a new shell in the project’s own working folder. Stay in that shell for the remaining steps. The next time you run <code>ade continue</code>, ADE knows which project to use from your folder.</p>
+</article>
+<article>
+<h3>3. Open the dashboard</h3>
+<p>This starts a dashboard for your lab on an available local port. The terminal reads the address that ADE prints at startup. Open the link in a second tab and keep the guide open here.</p>
+<div class="command"><pre><code>ade serve --port 0 &gt; &quot;$LAB/dashboard.log&quot; &amp;
+export ADE_PID=$!
+while [ ! -s &quot;$LAB/dashboard.log&quot; ] &amp;&amp; kill -0 &quot;$ADE_PID&quot; 2&gt;/dev/null; do sleep 0.1; done
+ADE_URL=&quot;$(python3 -c &#x27;import json, sys; print(json.loads(sys.stdin.readline())[&quot;url&quot;])&#x27; &lt; &quot;$LAB/dashboard.log&quot;)&quot; &amp;&amp; echo &quot;$ADE_URL&quot;</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+<p><strong>Check your result.</strong> Select the orders project in the sidebar. The heading reads “Build an orders table from the two source deliveries and report total revenue.” The project is at requirements. A queued coordinator is expected: the next terminal command runs it. You can continue work and record approvals from this tab or from the terminal. Perform each action once.</p>
+</article>
+<article>
+<h3>4. Read the coordinator’s requirement</h3>
+<p><code>ade continue</code> runs ready assignments until ADE needs your input. On a new orders project, the coordinator writes the requirements and pauses for your review. In Agents → coordinator-agent → Artifacts, check that the two deliveries must produce two rows totaling $120.</p>
+<div class="command"><pre><code>ade continue</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+</article>
+<article>
+<h3>5. Approve requirements</h3>
+<p>This saves your quoted decision in the original build project.</p>
+<aside class="review"><h4>Review the artifact</h4><p>Agents → coordinator-agent → Open agent → Artifacts → Intake summary and proposed agent assignments</p><blockquote>Load both source deliveries once. Return one row per order and $120 total.</blockquote><p>Count the seed rows and add their amounts. You are accepting a first load of both deliveries.</p><p><b>Hold approval if</b> the request omits either delivery or leaves the expected order count unclear.</p></aside>
+<div class="command"><pre><code>ade approve requirements &#x27;Load each delivery once. The two orders should total $120.&#x27;</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+</article>
+<article>
+<h3>6. Discover the inputs and review the design</h3>
+<p>Discovery and the architect prepare the design.</p>
+<div class="command"><pre><code>ade continue</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+<p><strong>Check your result.</strong> Read the design artifact. Each output row represents an order and contains its ID and amount.</p>
+</article>
+<article>
+<h3>7. Approve design</h3>
+<p>This saves your quoted decision in the original build project.</p>
+<aside class="review"><h4>Review the artifact</h4><p>Agents → architect-agent → Open agent → Artifacts → Architecture spine and consistency review</p><blockquote>Load each batch once. Publish order_id and amount at one row per source order.</blockquote><p>Select the final contract under Work if two design artifacts have the same title. Check the grain and output columns.</p><p><b>Hold approval if</b> the design changes the grain or drops the amount column.</p></aside>
+<div class="command"><pre><code>ade approve design &#x27;Use one reporting row per order with order_id and amount.&#x27;</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+</article>
+<article>
+<h3>8. Prepare the task plan</h3>
+<p>The development lead and task planner assign a builder and reviewer.</p>
+<div class="command"><pre><code>ade continue</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+<p><strong>Check your result.</strong> Review the task plan before the builder starts.</p>
+</article>
+<article>
+<h3>9. Approve the build and review assignments</h3>
+<p>This saves your quoted decision in the original build project.</p>
+<aside class="review"><h4>Review the artifact</h4><p>Agents → task-planner-agent → Open agent → Artifacts → Task plan with acceptance tests and dependencies</p><blockquote>Build the orders model, then review its exact version.</blockquote><p>This short plan describes the dependency. In Workflow, confirm the SQL reviewer follows the builder. A review of an unspecified version cannot support a later release.</p><p><b>Hold approval if</b> the reviewer can start before the builder publishes the SQL.</p></aside>
+<div class="command"><pre><code>ade approve task-plan &#x27;Build the model and independently check both deliveries.&#x27;</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+</article>
+<article>
+<h3>10. Build the SQL and test both deliveries</h3>
+<p>The SQL builder creates the project’s first model. The testing lead and reviewer execute that SQL with dbt against fresh DuckDB databases.</p>
+<div class="command"><pre><code>ade continue</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+<p><strong>Check your result.</strong> Open sql-builder-agent → Artifacts → models/fct_orders.sql. The passing first-load report contains orders 1010 and 1042 and $120. Retry behavior is outside this first acceptance check.</p>
+</article>
+<article>
+<h3>11. Accept the first-load test evidence</h3>
+<p>This saves your quoted decision in the original build project.</p>
+<aside class="review"><h4>Review the artifact</h4><p>Agents → testing-lead-agent → Open agent → Artifacts → Coverage and validation summary</p><blockquote>first_load → rows [[1010, 80], [1042, 40]], revenue 120</blockquote><p>The report is JSON. Read sql.version, then report.first_load.rows and revenue. Both IDs should appear exactly once.</p><p><b>Hold approval if</b> either order is missing, duplicated, or has the wrong amount, even if the total is $120.</p></aside>
+<div class="command"><pre><code>ade approve validate &#x27;I checked the two order rows and the $120 total.&#x27;</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+</article>
+<article>
+<h3>12. Prepare the pipeline guide and on-call note</h3>
+<p>The documentation writer records the first-load instructions and evidence.</p>
+<div class="command"><pre><code>ade continue</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+<p><strong>Check your result.</strong> Open the pipeline guide and on-call note before accepting the release.</p>
+</article>
+<article>
+<h3>13. Approve release</h3>
+<p>This saves your quoted decision in the original build project.</p>
+<aside class="review"><h4>Review the artifact</h4><p>Agents → documentation-writer-agent → Open agent → Artifacts → Review packet and documentation</p><blockquote>Compare both order IDs and their amounts against the seed before accepting the load.</blockquote><p>Use the Work tab, find the job “Publish the on-call runbook”, and click Open artifact to pick the right document. Look for the expected rows and attached evidence from the version you reviewed.</p><p><b>Hold approval if</b> the runbook provides no way to check the two orders against the seed.</p></aside>
+<div class="command"><pre><code>ade approve release &#x27;Accept the first-load pipeline and its evidence.&#x27;</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+</article>
+<article>
+<h3>14. Finish the project and read its retrospective</h3>
+<p>The retro agent records the remaining coverage gap and the project closes.</p>
+<div class="command"><pre><code>ade continue</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+<p><strong>Check your result.</strong> Project complete. Keep this project shell open for the enhancement.</p>
+</article>
+<article>
+<h3>15. Export the released pipeline</h3>
+<p>This saves the builder’s SQL and the records supporting your release decision.</p>
+<div class="command"><pre><code>ade export &quot;$LAB/baseline&quot;</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+</article>
+<article>
+<h3>16. Create an empty dbt project folder</h3>
+<p>ADE has finished and exported its work. The remaining steps run the released SQL in a persistent lab database you will inspect in chapters 2 and 3. This creates <code>$LAB/pipeline/models</code> and copies the dbt project settings, connection profile and seed data into the lab. The models folder starts empty until you install the builder’s released artifact.</p>
+<div class="command"><pre><code>export MODEL_DIR=&quot;$LAB/pipeline&quot;
+mkdir -p &quot;$MODEL_DIR/models&quot;
+cp {dbt_project.yml,profiles.yml} &quot;$MODEL_DIR/&quot;
+cp -R seeds &quot;$MODEL_DIR/&quot;</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+</article>
+<article>
+<h3>17. Install the builder’s model</h3>
+<p>This copies the approved model into your lab dbt project so you can run it against the two inputs.</p>
+<div class="command"><pre><code>cp &quot;$LAB/baseline/workspace/models/fct_orders.sql&quot; &quot;$MODEL_DIR/models/&quot;</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+</article>
+<article>
+<h3>18. Set the database path</h3>
+<p>This sets the database path and defines <code>lab_dbt</code>, a shortcut that supplies the project and profile folders to dbt. Defining it returns silently. The seed command in the next step will open the database.</p>
+<div class="command"><pre><code>export REPLAY_DB=&quot;$LAB/orders.duckdb&quot;
+lab_dbt() { &quot;$LAB/dbt-env/bin/dbt&quot; &quot;$@&quot; --project-dir &quot;$MODEL_DIR&quot; --profiles-dir &quot;$MODEL_DIR&quot;; }</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+</article>
+<article>
+<h3>19. Load the source table</h3>
+<p>This opens the lab database and loads the whole CSV into the orders table. The batch variable is used by the model later; both seed rows are loaded now.</p>
+<div class="command"><pre><code>lab_dbt seed --vars &#x27;{&quot;batch&quot;:1}&#x27;</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+<p><strong>Check your result.</strong> dbt reports one seed loaded.</p>
+</article>
+<article>
+<h3>20. Process the first delivery</h3>
+<p>This builds fct_orders for the first time. The model reads orders and selects batch 1, leaving one reporting row: order 1010 for $80.</p>
+<div class="command"><pre><code>lab_dbt run --vars &#x27;{&quot;batch&quot;:1}&#x27;</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+</article>
+<article>
+<h3>21. Process the second delivery</h3>
+<p>This runs the same model for batch 2. Its append strategy adds order 1042 for $40 alongside order 1010, bringing revenue to $120.</p>
+<div class="command"><pre><code>lab_dbt run --vars &#x27;{&quot;batch&quot;:2}&#x27;</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+</article>
+<article>
+<h3>22. Measure the baseline</h3>
+<p>Open DuckDB read-only and print the orders and their total revenue. You’ll compare these results with the retry in Tutorial 2.</p>
+<div class="command"><pre><code>&quot;$DEMO_DBT_PYTHON&quot; - &lt;&lt;&#x27;PYTHON&#x27;
+import duckdb, os
+with duckdb.connect(os.environ[&quot;REPLAY_DB&quot;], read_only=True) as db:
+    print(db.execute(&quot;select order_id, amount from fct_orders order by order_id, amount&quot;).fetchall())
+    print(&quot;Revenue:&quot;, db.execute(&quot;select sum(amount) from fct_orders&quot;).fetchone()[0])
+PYTHON</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+<p><strong>Check your result.</strong> [(1010, 80), (1042, 40)] and Revenue: 120. Continue when both match.</p>
+</article>
+<p class="next"><b>Finish this tutorial.</b> ADE shows <b>Project complete</b>. The exported SQL has run in your lab, and the final snapshot shows orders 1010 and 1042 totaling $120. Keep this terminal and dashboard running.</p>
+<nav class="lesson-footer" aria-label="Tutorial navigation"><a href="index.html#tutorials">← Back to tutorial index</a><a class="primary" rel="next" href="handle-retries.html">Next: Tutorial 2 · Make batch retries safe →</a></nav></main></div>
+<script src="copy.js"></script>
+</body></html>

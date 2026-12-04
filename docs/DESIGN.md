@@ -1,4 +1,36 @@
-# Technical design
+# Architecture and tech stack
+
+[Documentation index](README.md) · [How agents hand off work](ORCHESTRATION.md) · [Runner setup](HARNESSES.md)
+
+## System overview
+
+The dashboard and CLI operate on the same local workspace. When a project is ready to run, ADE gives one worker a job, a lease that expires on completion or recovery, and the tools allowed for its role. The worker submits a result through ADE so the next reviewer can inspect the artifact and its evidence.
+
+```mermaid
+flowchart TD
+    UI["Browser dashboard"] --> API["Local HTTP server"]
+    API --> Service["ADE service"]
+    CLI["ADE CLI"] --> Service
+    Service --> Runtime["Job runtime"]
+    Runtime -->|Issue eligible job| Worker["CrewAI, direct runner, or external harness"]
+    Worker -->|Tool request| Broker["Scoped tool broker"]
+    Worker -->|Submit result and assignments| Runtime
+    Runtime --> State["SQLite project records"]
+    Broker --> Files["Source reads and workspace files"]
+```
+
+## Technology stack
+
+| Component | Implementation | Why it is here |
+|---|---|---|
+| Dashboard | HTML, CSS and JavaScript served by Python over loopback | Open it in a browser to answer questions, comment on a specific artifact version, and approve stages. |
+| CLI and service | Python 3.11+, JSON commands | The browser and terminal act on the same projects. Installed clients can use `ade worker` from another checkout. |
+| Agent execution | CrewAI by default for managed jobs, optional direct Python runner, external CLI bridge | Choose the model in ADE for managed jobs or in the external harness for a delegated job. |
+| Durable records | SQLite under `ADE_PROJECTS_ROOT` | Keep project history, approvals, user preferences, and scoped lessons across restarts. |
+| Source and generated files | Project Git worktree, or a read-only source folder and separate outputs | Inspect source and export changes for review. |
+| Roles, skills and tools | Markdown role and skill definitions, generated JSON catalogs, Python tool functions | Each job receives the instructions and permissions for its assigned role. |
+| Verification | Python unittest and catalog validation | Exercise runtime behavior with fixtures and check that roles, skills, and tools agree. The optional demo uses dbt and DuckDB. |
+
 
 ## 1. Product goal and scope
 
@@ -18,7 +50,7 @@ The coordinator owns intake. Requirements and workflow planning establish scope;
 
 The initial profile router uses simple keywords and defaults to pipeline. It is not an intelligent classifier. A coordinator job runs first, can ask dynamic questions, and can propose additional specialists. Proposals need human acceptance in this version. Profiles can be selected explicitly at project creation; custom profiles are added to version-controlled configuration. The CLI can change a profile with an explicit reason, archiving old jobs and invalidating approvals. It can derive a linked project by reference or copy; approvals never carry over. These controls are CLI-only in v0.1.
 
-Every stage has ordered jobs. A normal completion queues an evaluator, prioritized before the next author. A revise verdict requeues the same owner; a pass completes it. Three attempts end in a blocked state. Evaluation is not recursively evaluated; separate benchmark cases assess the evaluator.
+New projects start with the coordinator. Leads and planners publish assignments directly or include them in their completion. Profiles suggest roles. The job runner claims eligible assignments in the current stage, tracks attempts, and checks human gates. A worker can request an evaluator when it submits a result. Existing projects retain their evaluation policy. A revise verdict requeues the same owner; a pass completes it. Three attempts end in a blocked state. Evaluation is not recursively evaluated; separate benchmark cases assess the evaluator.
 
 ## 4. Agent and skill contracts
 
@@ -36,7 +68,7 @@ Pause is cooperative: an in-flight API request may finish and incur provider cos
 
 ## 6. Artifact and generated-file model
 
-Each artifact has an ID, owner, stage, title and immutable numbered versions. Each version contains text, hash and timestamp. File-producing tools additionally associate a safe relative path. Generated files live under `.ade/workspaces/PROJECT_ID/`; the source root is never modified by these tools. Writes are bounded, atomic file replacements, ownership checked and versioned in project state. Reads verify the file against its recorded artifact.
+Each artifact has an ID, owner, stage, title and immutable numbered versions. Each version contains text, hash and timestamp. File-producing tools additionally associate a safe relative path. Git-backed projects read and write inside their own branch under `worktrees/PROJECT_ID/`. Projects using a plain source folder write under `workspaces/PROJECT_ID/`. Writes are bounded, atomic file replacements, ownership checked and versioned in project state. Reads verify the file against its recorded artifact.
 
 Filesystem writes and SQLite commits are not a single distributed transaction. A crash between them can leave a mismatch; the read tool detects and blocks inconsistent files instead of trusting them. The versioned artifact is the recovery authority. Export reconstructs generated files from canonical artifact versions.
 
@@ -78,11 +110,11 @@ A model is a protocol endpoint; a harness is a client that manages an agent sess
 
 Direct adapters support Anthropic Messages and OpenAI-compatible Chat Completions. LiteLLM or an equivalent gateway can route supported proprietary or open-weight models. The runner does not assume a particular vendor model name. OpenAI Responses-only endpoints require another adapter or gateway. Different providers can differ in schemas and tool-calling behavior; protocol tests do not establish model quality.
 
-External harnesses consume a JSON packet and use `scripts/harness_bridge.py` for scoped tools and completion. The bridge is not an MCP server or a native Codex/Claude plugin. No undocumented harness CLI flags are assumed.
+External harnesses consume a JSON packet and use `ade worker` for scoped tools and completion. MCP clients can use the optional stdio adapter, `ade mcp PACKET`, for the same assignment. No undocumented harness CLI flags are assumed.
 
 ## 12. Local UI security
 
-Server binds only `127.0.0.1`. Host validation, exact Origin validation, bearer session authentication and a CSRF header protect API calls. The server token is generated at startup and stored in tab session storage. UI renders untrusted content with `textContent`; it does not execute artifact HTML. Content Security Policy disallows external assets and framing. The server serves a fixed asset map rather than arbitrary filesystem paths.
+Server binds only `127.0.0.1`. The dashboard opens directly. API requests require the exact local Host and Origin and a JSON content type. Local processes can call the API. UI renders untrusted content with `textContent`; it does not execute artifact HTML. Content Security Policy disallows external assets and framing. The server serves a fixed asset map rather than arbitrary filesystem paths.
 
 The human CLI is trusted local access. Authentication protects browser requests, not an attacker running as the same OS user. Do not expose the server through a tunnel as a multi-user service.
 

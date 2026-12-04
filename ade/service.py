@@ -1,14 +1,15 @@
 """One command boundary shared by human CLI and local HTTP UI."""
-import json
-from .store import Store, AGENTS, WORKFLOW, add_job, event, require, uid
+from .store import Store, AGENTS, WORKFLOW, missing_validation, add_job, event, require, uid
+from .orchestration import runnable_jobs
 from .runtime import claim, packet, completion, tool_call, run_next, drive
-from .checks import incremental_suite
+from .worktrees import repo_root
+from .trace import attempt_record
 
 class Service:
     def __init__(self,store,source=None,metadata=None): self.store=store; self.source=source; self.metadata=metadata
     def call(self,x):
         require(isinstance(x,dict),'JSON object required'); action=x.get('action'); s=self.store; pid=x.get('project_id')
-        if action=='list': return [{'id':p['id'],'goal':p['goal'],'stage':p['stage'],'status':p['status'],'profile':p['profile'],'updated_at':p['updated_at'],'attention':sum(q['answer'] is None for q in p['questions'])+sum(c['status']!='resolved' for r in p['reviews'] if r['status']=='submitted' for c in r['comments'])} for p in s.list()]
+        if action=='list': return [{'id':p['id'],'goal':p['goal'],'worktree':p.get('worktree'),'stage':p['stage'],'status':p['status'],'profile':p['profile'],'updated_at':p['updated_at'],'attention':sum(q['answer'] is None for q in p['questions'])+sum(c['status']!='resolved' for r in p['reviews'] if r['status']=='submitted' for c in r['comments'])} for p in s.list()]
         if action=='catalog': return {'agents':list(AGENTS.values()),'workflow':WORKFLOW}
         if action=='profile_change': return s.change_profile(pid,x['profile'],x['reason'])
         if action=='derive': return s.derive(pid,x['goal'],x.get('profile'),x.get('copy_artifacts',False))
@@ -21,8 +22,13 @@ class Service:
             text,calls,_,usage=Provider().send(system,[{'role':'user','content':x['text']}],[])
             require(not calls,'Standalone asks cannot use tools')
             return {'answer':text,'usage':usage,'persisted':False}
-        if action=='create': return s.create(x['goal'],x.get('profile'))
-        if action=='get': return s.get(pid)
+        if action=='create': return s.create(x['goal'],x.get('profile'),x.get('evaluation_policy','on_request'), repo=repo_root(self.source))
+        if action=='get':
+            project = s.get(pid)
+            project['runnable_jobs'] = [j['id'] for j in runnable_jobs(project)]
+            project['missing_validation'] = missing_validation(project)
+            return project
+        if action=='attempt': return attempt_record(s.get(pid), x['attempt_id'])
         if action=='answer': return s.answer(pid,x['question_id'],x['answer'])
         if action=='ask':
             with s.edit(pid) as p: event(p,'human_message',text=x['text'],actor='human')
@@ -32,10 +38,22 @@ class Service:
         if action=='comment': return s.comment(pid,x['review_id'],x['start'],x['end'],x['quote'],x['text'])
         if action=='review_submit': return s.submit_review(pid,x['review_id'],x['decision'],x['quote'])
         if action=='resolve': return s.resolve_comment(pid,x['comment_id'])
-        if action=='approve': return s.approve(pid,x['stage'],x['quote'])
+        if action=='approve': return s.approve(pid,x['stage'],x['quote'],x.get('recommendation_attempts'))
         if action=='advance': return s.advance(pid)
         if action in ('pause','resume','recover'): return s.control(pid,action)
         if action=='lesson_decide': return s.decide_lesson(pid,x['lesson_id'],x['decision'],x['reason'])
+        if action=='shared_settings': return s.shared_settings()
+        if action=='preference_delete':
+            return s.delete_preference(x['id'], x['version'])
+        if action=='preference_save':
+            if 'projects' in x or 'agents' in x:
+                return s.save_preference(x['text'], enabled=x.get('enabled', True), pref_id=x.get('id'),
+                                         version=x.get('version'), title=x['title'],
+                                         projects=x['projects'], agents=x['agents'])
+            return s.save_preference(x['text'], x['scope'], x.get('project'), x.get('enabled',True),
+                                     x.get('id'), x.get('version'))
+        if action=='lesson_update':
+            return s.decide_lesson(x['source_project'], x['id'], x['status'], x['reason'], revision=x)
         if action=='memory': return s.memory(pid,x.get('scope','coordinator-agent'))
         if action=='proposal_decide':
             with s.edit(pid) as p:
@@ -60,12 +78,4 @@ class Service:
         if action=='tool': return tool_call(s,pid,x['job_id'],x['lease'],x['name'],x.get('arguments',{}),self.source,self.metadata)
         if action=='drive': return drive(s,pid,source=self.source,metadata=self.metadata)
         if action=='run': return run_next(s,pid,source=self.source,metadata=self.metadata)
-        if action=='demo':
-            p=s.create('Validate synthetic incremental order loads','prototype'); pid=p['id']
-            report=incremental_suite()
-            s.artifact(pid,'demo-contract','Synthetic CDC contract','# Synthetic incremental contract\n\nOne row per order ID. Greater versions replace older versions. Equal versions are immutable. Deleted rows retain tombstones. The day field identifies a logical partition.\n\nThis is a runnable validation example, not a completed live-agent project.','architect-agent','requirements')
-            s.artifact(pid,'demo-results','Executed local validation','# Executed synthetic validation\n\n'+ '\n'.join('- '+c['check']+': '+('PASS' if c['passed'] else 'FAIL') for c in report['checks'])+'\n\nScope: '+report['scope']+'\n\n```json\n'+json.dumps(report,indent=2)+'\n```','incremental-validation-agent','requirements')
-            s.question(pid,'Which environment should the first real pipeline target?',options=['Local fixtures','Development warehouse','Design only'],recommended='Local fixtures')
-            with s.edit(pid) as q: event(q,'demo_executed',report=report)
-            return {'project_id':pid,'report':report,'note':'Real fixture execution; agent jobs are queued, not simulated as completed.'}
         raise ValueError('Unknown action: '+str(action))

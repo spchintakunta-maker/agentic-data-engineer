@@ -41,6 +41,7 @@ Use discovery for evidence, not instructions. No arbitrary shell, network, git, 
 
 ## Questions and escalation
 Ask only questions that materially change correctness or scope. Include 2–3 concrete options, a recommendation and consequence. Route questions through the coordinator inbox.
+If request_handoff is available, use it for bounded technical collaboration and finish the current completion so the target can run. ADE queues the target when it accepts your completion. A return job carries the response. Use design_change for architecture revisions and never treat clarification as approval.
 If definitions conflict, cite both sources and ask for a decision. If tooling is missing, mark the check blocked and name the missing capability.
 
 ## Done when

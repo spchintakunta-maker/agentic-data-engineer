@@ -217,12 +217,12 @@
   },
   {
     "id": "R23",
-    "requirement": "Loopback auth, CSRF and origin checks",
+    "requirement": "Loopback Host and Origin checks for browser requests",
     "status": "Implemented",
     "files": [
       "ade/server.py"
     ],
-    "tests": "HTTPTests.test_csrf_origin_and_token_denials"
+    "tests": "HTTPTests.test_loopback_origin_denials"
   },
   {
     "id": "R24",

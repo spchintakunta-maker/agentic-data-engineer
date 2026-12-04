@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutorial 3 · Trace the data behind the revenue report | ADE orders workshop</title><link rel="stylesheet" href="workshop.css">
+</head><body class="lesson"><div class="mast"><a class="brand" href="index.html"><span class="brandmark" aria-hidden="true">▥</span> ADE <span class="brand-name">/ &nbsp; Orders workshop</span></a><a href="index.html#tutorials">Tutorial index</a></div><header class="lesson-title"><p class="course-label">Tutorial 03 of 04</p><h1>Trace the data behind the revenue report</h1><p>Use the retry-safe table to investigate where the data came from. Read its declared dependency, then query the rows to check whether each order ID is unique.</p></header>
+<div class="lesson-content"><main id="discover">
+<p>A teammate asks where revenue comes from and whether the table proves its order IDs are unique. Answer using the local database catalog, the dbt build manifest and the saved replay evidence. This is a read-only analysis exercise.</p>
+<p><b>Before you start.</b> Use the DuckDB database and dbt manifest from the retry exercise. The first two steps inspect local files. Step 3 opens a separate analysis project, headed “Trace the orders reporting table to its source using the dbt inventory.” <a href="index.html#review-help">How to review an artifact</a></p>
+<article>
+<h3>1. Inspect physical metadata</h3>
+<p>Here metadata means information about tables, such as their columns and upstream inputs. Lineage is the path from an input to a model. This opens DuckDB read-only and prints each column’s table, name and data type for orders and fct_orders. It reads the database catalog without scanning order rows.</p>
+<div class="command"><pre><code>&quot;$DEMO_DBT_PYTHON&quot; - &lt;&lt;&#x27;PYTHON&#x27;
+import duckdb, os
+with duckdb.connect(os.environ[&quot;REPLAY_DB&quot;], read_only=True) as db:
+    for row in db.execute(&quot;&quot;&quot;select table_name, column_name, data_type
+                         from information_schema.columns
+                         where table_schema=&#x27;main&#x27; and table_name in (&#x27;orders&#x27;,&#x27;fct_orders&#x27;)
+                         order by table_name, ordinal_position&quot;&quot;&quot;).fetchall():
+        print(*row)
+PYTHON</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+<p><strong>Check your result.</strong> orders has order_id, amount and batch. fct_orders has order_id and amount. The batch filter affects the output even though batch is absent from that output.</p>
+</article>
+<article>
+<h3>2. Trace the declared dependency</h3>
+<p>This reads dbt’s build manifest, prints the reporting model’s parent and configured key, and writes <code>$LAB/orders-metadata.json</code> for the discovery agent. The inventory contains metadata only.</p>
+<div class="command"><pre><code>&quot;$DEMO_DBT_PYTHON&quot; - &lt;&lt;&#x27;PYTHON&#x27;
+import json, os
+from pathlib import Path
+manifest = json.loads((Path(os.environ[&quot;MODEL_DIR&quot;]) / &quot;target/manifest.json&quot;).read_text())
+model = manifest[&quot;nodes&quot;][&quot;model.orders_replay.fct_orders&quot;]
+parents = model[&quot;depends_on&quot;][&quot;nodes&quot;]
+inventory = [{&quot;name&quot;: model[&quot;name&quot;], &quot;schema&quot;: model[&quot;schema&quot;], &quot;lineage&quot;: parents,
+              &quot;source&quot;: &quot;dbt manifest&quot;, &quot;description&quot;: &quot;One row per order is intended.&quot;}]
+out = Path(os.environ[&quot;LAB&quot;]) / &quot;orders-metadata.json&quot;
+out.write_text(json.dumps(inventory, indent=2) + &quot;\n&quot;)
+print(&quot;Parents:&quot;, parents, &quot;Configured key:&quot;, model[&quot;config&quot;][&quot;unique_key&quot;])
+print(out)
+PYTHON</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+<p><strong>Check your result.</strong> The parent is seed.orders_replay.orders. The configured key is order_id. Ownership and a freshness SLA are unknown from this inventory.</p>
+</article>
+<article><h3>3. Create a separate ADE analysis project</h3><p>Create an analysis project, then run its first assignment. The coordinator writes the scope for you to review. After the project shell opens, run the coordinator. These are separate terminal steps.</p><div class="command"><pre><code>ade start --profile analysis &#x27;Trace the orders reporting table to its source using the dbt inventory.&#x27;</code></pre><button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span><p>Run the first assignment in the new shell.</p><div class="command"><pre><code>ade run</code></pre><button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span><p><strong>Check your result.</strong> Select the analysis project in the dashboard sidebar. Read the coordinator artifact and check that the scope is metadata discovery.</p></article>
+<article><h3>4. Approve the investigation</h3><p>This saves your quoted approval of the investigation in the analysis project. The discovery jobs run in the next step.</p><aside class="review"><h4>Review the scope before approval</h4><p>Open <b>Workflow → Requirements</b>. On the coordinator job select <b>Artifact v1</b>. Look for the request to trace the orders model using the approved inventory. Hold approval if the requested work requires raw order rows; this specialist has a metadata-only input.</p></aside><div class="command"><pre><code>ade approve requirements &#x27;Trace declared lineage using the metadata export.&#x27;</code></pre><button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span><p><strong>Check your result.</strong> You should see “Approved requirements.”</p></article>
+<article><h3>5. Inspect the metadata agent’s evidence</h3><p>Advance into discovery after approving its scope. The first run executes the discovery lead’s assignment. The second runs the metadata specialist. The specialist reads the exported inventory and saves the result as an artifact. Under metadata-discovery-agent → Evidence, you can inspect the recorded tool call.</p><div class="command"><pre><code>ade advance
+ade run
+ade run</code></pre><button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span><p><strong>Check your result.</strong> The artifact lists fct_orders and its seed parent. Leave the project at discovery. The next step is an independent check of the actual rows.</p><aside class="review"><h4>Review the artifact</h4><p>Agents → metadata-discovery-agent → Open agent → Artifacts → Dataset evidence map</p><blockquote>&quot;lineage&quot;: [&quot;seed.orders_replay.orders&quot;]</blockquote><p>After the command finishes, open this JSON array. Find fct_orders, schema main and the seed parent. In Workflow → Discovery, the metadata-discovery-agent task also has a direct Artifact v1 button. Hold the finding if the parent is missing or names a different dataset. The inventory establishes the declared dependency. The next query measures uniqueness separately.</p></aside></article>
+<article>
+<h3>6. Check the data behind the claim</h3>
+<p>This queries the actual reporting rows for the row count, distinct order IDs and total revenue. It prints those measurements and writes them to <code>$LAB/profiling-result.txt</code>.</p>
+<div class="command"><pre><code>&quot;$DEMO_DBT_PYTHON&quot; - &lt;&lt;&#x27;PYTHON&#x27;
+import duckdb, os
+from pathlib import Path
+with duckdb.connect(os.environ[&quot;REPLAY_DB&quot;], read_only=True) as db:
+    rows, keys, total = db.execute(&quot;select count(*), count(distinct order_id), sum(amount) from fct_orders&quot;).fetchone()
+finding = f&quot;Observed {rows} rows, {keys} distinct order IDs and revenue of {total}.&quot;
+print(finding)
+(Path(os.environ[&quot;LAB&quot;]) / &quot;profiling-result.txt&quot;).write_text(finding + &quot;\n&quot;)
+PYTHON</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+<p><strong>Check your result.</strong> Observed 2 rows, 2 distinct order IDs and revenue of 120. This describes the current snapshot. The retry project’s before-and-after reports establish retry behavior.</p>
+</article>
+<article>
+<h3>7. Hand off the findings</h3>
+<p>This prints the metadata inventory followed by the measured row counts and revenue. Together they show the declared lineage and the observed data. Neither file identifies the revenue report’s owner.</p>
+<div class="command"><pre><code>cat &quot;$LAB/orders-metadata.json&quot;
+cat &quot;$LAB/profiling-result.txt&quot;</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+<p><strong>Check your result.</strong> Read the two files together. The inventory names the model and parent; the profiling result records what was in the table when you checked it. Ownership remains unknown. The dashboard stays active because the project can continue into design.</p>
+</article>
+
+<article><h3>Return to the retry project</h3><p>Close the analysis shell. The terminal returns to the retry project, where Tutorial 4 begins. The analysis evidence stays in the dashboard.</p><div class="command"><pre><code>exit</code></pre><button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span></article><p class="next"><b>Finish this tutorial.</b> Workflow shows <b>Discovery complete</b>. You can point to the declared seed parent in the evidence map and to two distinct order IDs in the profiling result. Leave this analysis project at discovery.</p>
+<nav class="lesson-footer" aria-label="Tutorial navigation"><a href="index.html#tutorials">← Back to tutorial index</a><a class="primary" rel="next" href="handle-corrections.html">Next: Tutorial 4 · Keep corrected amounts when old data arrives →</a></nav></main></div>
+<script src="copy.js"></script>
+</body></html>

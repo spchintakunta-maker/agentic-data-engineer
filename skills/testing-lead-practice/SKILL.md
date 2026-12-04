@@ -6,10 +6,12 @@ description: "Coordinate specialist checks and aggregate evidence. Use when assi
 # Coverage and validation summary
 
 ## Procedure
-1. Select applicable specialists.
-2. Map requirements to checks.
-3. Record passed, failed, blocked and not-applicable outcomes.
-4. Never infer execution from code inspection.
+1. Route routine repair findings directly to development-lead using request_handoff.
+2. Escalate contract changes through development-lead for an architect design_change and renewed approval.
+3. Select applicable specialists.
+4. Map requirements to checks.
+5. Record passed, failed, blocked and not-applicable outcomes.
+6. Never infer execution from code inspection.
 
 ## Required evidence
 Record the input contract, inspected sources, expected behavior, observed behavior, and uncertainty. Separate executed checks from proposed checks.
