@@ -1,14 +1,51 @@
 # Agentic Data Engineer
 
-ADE is a local workbench for building and reviewing data pipelines with AI agents. Give it a project goal, follow the work in your browser, and review the SQL, test evidence, and design decisions before approving the next stage.
+ADE is a data engineering workbench you run on your computer. It includes a command-line tool, a local web server, and agents that help you investigate data, change pipelines, and test the results.
 
-[Quick start](#start-the-workbench) · [Choose a runner](#choose-how-to-run-ade) · [Architecture and stack](docs/DESIGN.md) · [Agent orchestration](docs/ORCHESTRATION.md) · [Documentation index](docs/README.md)
+## What you get
 
-**First time using ADE?** Start with the [orders workshop](demos/orders-replay/tutorial/index.html). Open the HTML file locally. It starts its own dashboard and runs without a model account.
+- **A browser dashboard for your projects.** Run `ade serve` to start the local server, then open the address it prints (normally `http://127.0.0.1:8765`). Select a project to see which agent did the work, inspect its SQL and test results, answer questions, or approve a change.
+- **A project shell for working with code.** From your pipeline checkout, `ade start "Your goal"` opens a separate working folder on its own Git branch. Run `ade continue` to work until the project needs your input. The CLI and dashboard share the same project history.
+- **Agents that build, review, and test.** The coordinator and leads assign the work. When a reviewer finds a problem, the builder can revise the code and validation can run again. You can follow each attempt in the dashboard.
+- **A local record of the work.** ADE saves questions, answers, decisions, and artifact versions in SQLite. Reopen the project later to see why a change was made or export its code and review evidence.
+
+For example, ask **“Can we retry yesterday’s orders without counting revenue twice?”** In the orders workshop, replaying one delivery raises revenue from $120 to $160. The testing agent flags the extra $40, the builder revises the SQL, and the next run comes back at $120. You can inspect both versions and their actual rows before approving the fix.
+
+**[Try the orders workshop](#try-the-orders-workshop)** · **[Use ADE on your own project](#start-the-workbench)** · **[Read the full documentation](docs/README.md)**
+
+![ADE dashboard showing the SQL reviewer requesting a revision and the builder making a second attempt](docs/images/orders-build.jpg)
+
+*Build history from the orders workshop. Select an agent’s artifact to inspect the version it produced on that attempt.*
+
+## Try the orders workshop
+
+Start here to learn ADE without a model account. The workshop uses scripted agents for repeatable decisions and runs real SQL with dbt and DuckDB. The guide includes setup, copyable commands, and the artifacts to review at each step.
+
+| Tutorial | What you’ll do |
+|---|---|
+| 1. Build a pipeline from scratch | Turn two CSV deliveries into an orders table. Check the rows and approve the first release. |
+| 2. Make retries safe | Reproduce a double count, follow the fix from testing back to development, and verify the total. |
+| 3. Investigate a report | Trace the orders table to its source in dbt metadata, then query DuckDB to check whether the order IDs are unique. |
+| 4. Handle late corrections | Change a $40 order to $45 and verify that an older delivery can’t undo the correction. |
+
+**Open the interactive guide locally.** If you’re new to the repository, download it first.
+
+```bash
+git clone https://github.com/spchintakunta-maker/agentic-data-engineer.git
+cd agentic-data-engineer
+```
+
+From the repository root, open the workshop index in your browser and choose **Set up your workbench**.
+
+```bash
+python3 -c 'from pathlib import Path; import webbrowser; webbrowser.open(Path("demos/orders-replay/tutorial/index.html").resolve().as_uri())'
+```
+
+Prefer to inspect the example first? [Browse the dataset and standalone dbt pipeline](demos/orders-replay/README.md).
 
 ## Start the workbench
 
-From the repository root, with Python 3.11 or newer:
+From the ADE repository root, use Python 3.11 or newer to start the dashboard server. The first line chooses where ADE will save your projects.
 
 ```bash
 export ADE_PROJECTS_ROOT="$HOME/ade-projects"
@@ -17,16 +54,9 @@ python3 -m ade serve
 
 Open [the local dashboard](http://127.0.0.1:8765), choose **New project**, and describe what you want to build. You can create projects and review work before configuring a model. To have an agent execute a job, [choose a runner](#choose-how-to-run-ade).
 
-The server prints its address at startup. Keep it running while using the browser. Set the same projects root in each terminal. A new directory starts empty. To use an existing workspace, point the variable at the directory containing its `state.db`.
+Keep the server terminal open while using the dashboard. Press Ctrl+C to stop it. Restart it with the same projects root to see your saved work. Set the same projects root in each terminal. A new directory starts empty. To use an existing workspace, point the variable at the directory containing its `state.db`.
 
 To start work in an existing local checkout, run `ade start "Make order retries safe"`. ADE opens a shell in a separate working folder for that project. Run `ade continue` there. You can start another project in a second terminal. [Work on two projects in the same repository](docs/WALKTHROUGH.md#work-on-two-projects-in-the-same-repository)
-
-## See a pipeline failure you can reproduce
-
-Ask ADE to build an orders table from two synthetic deliveries. Then ask it to handle retries. ADE tests the released SQL, finds a $40 overcount, revises the model and checks the result in DuckDB. You review the SQL and evidence at each approval. The workshop uses scripted workers and real dbt runs. [Start the hands-on ADE onboarding project](demos/orders-replay/tutorial/index.html) · [Run the standalone pipeline](demos/orders-replay/README.md)
-
-From the repository root on macOS, open the chapters in your browser with `open demos/orders-replay/tutorial/index.html`. On Linux, use `xdg-open demos/orders-replay/tutorial/index.html`.
-
 
 ## How a project moves through ADE
 
@@ -79,7 +109,7 @@ ade serve
 
 Replace the alias with one configured on your gateway. Set `ADE_API_KEY` privately if the endpoint requires a key. For Anthropic's API, set `ADE_PROVIDER=anthropic`, unset `ADE_ENDPOINT` to use the Anthropic default, and supply an Anthropic model ID and API key. Restart the dashboard server after changing these settings.
 
-Create a project in the dashboard and choose **Run until input needed**, or run `ade call '{"action":"drive","project_id":"PROJECT_ID"}'`. CrewAI gets the assigned agent's skills, tools, and project context. The runner claims an eligible assignment, checks each tool call, records the result, and enforces reviews and human approvals. The model setting applies to all managed jobs. The direct runner remains available for existing installations that use the base package.
+Create a project in the dashboard and choose **Run until input needed**, or use `ade continue` inside the project shell. CrewAI gets the assigned agent's skills, tools, and project context. The runner claims an eligible assignment, checks each tool call, records the result, and enforces reviews and human approvals. The model setting applies to all managed jobs. The direct runner remains available for existing installations that use the base package.
 
 ### Run inside Claude Code or Codex
 
