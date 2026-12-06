@@ -38,3 +38,5 @@ The role owns a task and permissions. Its skill explains a reusable procedure. A
 ## Adding a role
 
 Update the structured role row and tool assignment in `scripts/build_catalog.py`. Add domain-specific procedure, outputs and critical criteria. Generate files, add regression cases and relevant runtime tests, then run catalog validation. Add the role to an appropriate profile or let a lead propose it dynamically. Do not add new tools by mentioning them only in Markdown: implement their schema and broker handler first.
+
+For example, to change the incremental validation specialist, edit its goal and procedure in [the role definitions](../config/roles.json), then run `python3 scripts/build_catalog.py`. For a new reusable procedure, use [incremental validation practice](../skills/incremental-validation-practice/SKILL.md) as a model. Register the skill in the catalog generator and associate it with the roles that need it. Run `python3 scripts/validate_catalog.py` and check the generated role page for the skill link.

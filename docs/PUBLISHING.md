@@ -1,39 +1,28 @@
-# Publish a clean repository
+# Build and publish documentation
 
-The source package is prepared for a public GitHub repository. Nothing is automatically committed, pushed or deployed.
+MkDocs with the Material theme builds the existing Markdown guides into a searchable site. The build includes the original HTML workshop and its copy buttons. Contributors edit the same files that GitHub readers use.
 
-## Before publication
+## Build locally
 
-Run the verification commands in README.md. Review LICENSE, README and VERIFICATION so the public claims match the implementation. The current license is MIT. All bundled examples are synthetic.
-
-Keep `.ade/`, API keys, job packets, worker request files and private project exports out of the repository. The release packager uses an explicit source allowlist and excludes runtime data. No personal source repository was scanned during package creation.
-
-## Create the release archive
+From the repository root:
 
 ```bash
-python3 scripts/package_release.py
+uv run --no-project --with-requirements docs-requirements.txt mkdocs build --strict
+uv run --no-project --with-requirements docs-requirements.txt python scripts/check_docs.py --site-dir site
+uv run --no-project --with-requirements docs-requirements.txt mkdocs serve
 ```
 
-This creates `agentic-data-engineer.zip` beside the checkout. Extract it and use the `agentic-data-engineer` folder as the repository root.
+Open the URL printed by MkDocs. Follow **Get started → Orders workshop → Open the rendered workshop**. Mermaid diagrams load from a versioned CDN asset. The HTML workshop and its styles are included in the build.
 
-## GitHub options
+## Repository owner setup
 
-Use GitHub's repository creation/upload interface, or create an empty public repository in your account and use the commands below after reviewing the package. Replace the remote with your actual repository URL; no account or repository has been guessed.
+- In **Settings → Pages**, choose **GitHub Actions** as the source. Run **Documentation and Pages** on `main` with **publish** enabled. Open the deployment URL and verify the home page, search, and workshop before adding the URL to the GitHub About panel or README.
+- Consider enabling Discussions for questions and project showcases. Suitable categories are **Q&A**, **Ideas**, and **Show and tell**. Add the link to the support guide once it is active.
+- Enable private vulnerability reporting and verify that the repository shows **Report a vulnerability**. Then update the security policy with that verified destination.
+- Suggested issue labels are `bug`, `enhancement`, `documentation`, and `good first issue`. Suggested About topics are `data-engineering`, `ai-agents`, `dbt`, and `data-quality`. Use the synthetic dashboard screenshot for a social preview if suitable.
 
-```bash
-git init -b main
-git add README.md LICENSE CONTRIBUTING.md SECURITY.md AGENTS.md CHANGELOG.md .gitignore .github pyproject.toml setup.py MANIFEST.in ade agents skills config web tests evals examples scripts docs
-git commit -m "Introduce local agentic data engineering workbench"
-git remote add origin YOUR_REPOSITORY_URL
-git push -u origin main
-```
+## Prepare a release
 
-Do not use `git add .` on a folder that also contains private exports. The explicit list above matches the intended public source. The CI workflow runs deterministic tests and catalog validation without model credentials.
+Run the checks in the [contribution guide](../CONTRIBUTING.md). Update package versions and the [changelog](../CHANGELOG.md) together as needed. Build a wheel and source distribution with `uv build`, then install the wheel in a clean environment outside the checkout and confirm the CLI, catalog, skills and dashboard assets are present. Review the archive for private content before publishing. Tag the tested commit and publish release notes after approval.
 
-Suggested description: **Local, model-neutral data engineering agents with scoped tools, versioned artifacts, inline review, and evidence-based human approval.**
-
-Suggested topics: `data-engineering`, `ai-agents`, `human-in-the-loop`, `llm`, `developer-tools`, `data-quality`.
-
-## Future releases
-
-Version workflow and tool contracts; preserve compatibility or provide migrations before changing persisted project state. Record newly verified integrations separately from planned support. Add real model benchmark results only when actually run, with model and dataset versions.
+For an explicit public source ZIP, run `python3 scripts/package_release.py` from the checkout. Keep local workspace databases, credentials, job packets, and private project exports out of published artifacts.

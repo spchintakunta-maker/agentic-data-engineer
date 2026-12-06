@@ -1,6 +1,6 @@
 # Start your first project
 
-For a guided first run, open the [orders workshop](../demos/orders-replay/tutorial/index.html) locally. Its four chapters use scripted workers and start a local dashboard for you. Follow the steps below when you want to run your own project with a configured worker.
+For a guided first run, open the [orders workshop](../demos/orders-replay/TUTORIAL.md) locally. Its four chapters use scripted workers and start a local dashboard for you. Follow the steps below when you want to run your own project with a configured worker.
 
 ## Create your project
 
@@ -12,7 +12,7 @@ python3 -m ade serve
 
 Open the printed address, select **+ New project**, and enter your goal. For example, enter “Add an orders YAML configuration.” Check that the project heading matches your request. Copy the project ID at the end of the URL if you plan to export the results.
 
-If you prefer the CLI, open another terminal, activate the [ADE environment](../README.md#choose-how-to-run-ade) and set the same projects root. It creates a separate config project and returns its ID. Choose one creation method for this exercise.
+If you prefer the CLI, open another terminal, activate the [ADE environment](HARNESSES.md) and set the same projects root. It creates a separate config project and returns its ID. Choose one creation method for this exercise.
 
 ```bash
 PROJECT_ID="$(ade create --profile config 'Add an orders YAML configuration')"
@@ -43,7 +43,7 @@ The dashboard also creates a worktree when its configured source is a Git reposi
 
 ## Run the next task
 
-With a [managed model configured](../README.md#choose-how-to-run-ade), select **Workflow → Run until input needed** to let jobs run sequentially until ADE needs your decision. **Run next task** executes one ready job. With an external harness, use its assigned job packet. **Activity** shows which agent ran and which attempt produced a result.
+With a [managed model configured](HARNESSES.md), select **Workflow → Run until input needed** to let jobs run sequentially until ADE needs your decision. **Run next task** executes one ready job. With an external harness, use its assigned job packet. **Activity** shows which agent ran and which attempt produced a result.
 
 In the same terminal, use the project ID to continue to the next decision.
 

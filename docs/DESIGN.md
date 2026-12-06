@@ -129,3 +129,9 @@ A SQLite backup must include a consistent database snapshot; copying only the ma
 Automated tests cover state transitions, stale decisions, review routing, scoped tools, path escapes, provider wire formats, live HTTP server behavior, bounded evaluations and real repeated-load checks. A scripted provider exercises every stage of a project while keeping approvals explicit. Mutation tests prove selected checks detect broken behavior. Browser testing verifies text selection, draft persistence, submission and answers.
 
 Live hosted-model quality, real warehouse behavior, native harness execution and production scale are explicitly unverified in this release. See VERIFICATION.md. Release review produces an export; it never deploys or pushes git.
+
+## Isolation and persistence tradeoffs
+
+Separate Git worktrees let two ADE projects start from the same repository while keeping changes on different branches. The managed broker checks the worktree before reading or writing project files. A plain output directory is simpler for projects without a repository. An OS sandbox or container would be necessary for stronger isolation from external clients that can run arbitrary commands.
+
+SQLite provides durable local state without a separate database service. It also keeps related changes, such as a review and its affected tasks, in one transaction. The current whole-project records and sequential execution suit a local workbench. A shared multi-user service would require a different trust and concurrency model.

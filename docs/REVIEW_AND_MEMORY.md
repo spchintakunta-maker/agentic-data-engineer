@@ -17,11 +17,11 @@ Follow-up is a new review/comment record; the original submission is immutable. 
 
 Unsaved comment text is kept in browser tab session storage. **Save draft comment** persists an anchored comment to SQLite. **Submit review** routes the accumulated batch. Typed text alone is not persisted across devices or available in the CLI; saved draft comments are. Submitted comments cannot be silently closed by an agent.
 
-Stage decisions preserve the human's words. Requirements, design, task plan, validation/dev-run evidence, and release need explicit approval. The evaluator's pass is not a substitute. Original instructions asked for one commit per agent and also no commits without permission; this implementation chooses immutable run/artifact records and no automatic commits.
+Stage decisions preserve the human's words. Requirements, design, task plan, validation, and release need explicit approval. ADE records the artifact version and evidence so reviewers can trace a decision back to the relevant run.
 
 ## Give feedback on the ADE process
 
-During an active project, open **Overview → Talk to your coordinator** for feedback about how the team worked. For example: “The SQL reviewer asked me to confirm the replay key twice after I had already approved it.” ADE records the message and queues a coordinator assignment. For feedback on a particular line of SQL, use the versioned artifact review instead.
+During an active project, open **Workflow → Talk to your coordinator** for feedback about how the team worked. For example: “The SQL reviewer asked me to confirm the replay key twice after I had already approved it.” ADE records the message and queues a coordinator assignment. For feedback on a particular line of SQL, use the versioned artifact review instead.
 
 Entering the retro stage queues a retro assignment if one is missing. The retro agent receives the project's coordinator messages, attempt records and approvals. It can read artifacts, write a retrospective and propose a lesson with evidence and exceptions.
 
@@ -48,3 +48,15 @@ Open **User preferences** or **Agent long-term memory** in the local workbench s
 The store serves one local user. Project questions, answers, technical decisions and approvals stay in their project. A shared lesson carries the text, evidence and exceptions recorded on that lesson. Review these fields before approving it across projects.
 
 Open a project, choose **Agents**, then open a role to see its jobs, questions and answers, decisions, evidence and artifacts. Each job has a workflow stage. For example, several roles can work during requirements. Human stage approvals appear in the project overview. In **Artifacts**, choose a version and click **Download this version** to save the original content. Generated files keep their extension.
+
+## How a lesson becomes reusable
+
+```mermaid
+flowchart TD
+    Evidence["Project decisions and evidence"] --> Proposal["Agent proposes a lesson"]
+    Proposal --> Review{"Human reviews it"}
+    Review -->|Approve| Shared["Future attempts receive it within scope"]
+    Review -->|Reject| History["Decision stays in history"]
+```
+
+The project keeps the original evidence. Approval allows a scoped lesson to inform future jobs.

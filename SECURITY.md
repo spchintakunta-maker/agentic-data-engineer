@@ -6,4 +6,8 @@ The human CLI and local SQLite files are trusted. A process running as the same 
 
 Choose a narrow source root. Source filename filters cannot detect every embedded secret. API keys are not persisted, but task context and tool outputs can be sensitive. Keep runtime state private. Export is explicit and includes project discussions; inspect before sharing.
 
-If you discover a vulnerability, avoid publishing real credentials or private project content. Contact the repository owner through a private channel if available. No private reporting address is invented by this starter package.
+## Report a vulnerability
+
+If **Report a vulnerability** is available on the repository's Security tab, submit the report there. Otherwise, use an existing private contact channel with the maintainer. If you need a channel, open a public issue asking for one without identifying the affected component or giving reproduction details.
+
+In the private report, include the affected version, impact, and minimal reproduction using synthetic data. Keep credentials and private artifacts out of the report.

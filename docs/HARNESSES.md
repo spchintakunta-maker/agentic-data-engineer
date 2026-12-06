@@ -2,13 +2,24 @@
 
 [Documentation index](README.md) · [Project home](../README.md)
 
+## Choose a runner
+
+| Workflow | Setup |
+|---|---|
+| CrewAI managed execution | Run `uv sync --locked --extra crewai`, then set a provider and model using the examples below. The dashboard or CLI can run the queued job. |
+| Direct API execution | Use the base install and set `ADE_RUNNER=direct` along with a provider and model. |
+| External coding assistant | Use the CLI worker bridge to send the assigned job to your coding assistant. Install the `mcp` extra if you want the MCP worker bridge. |
+| Workshop | Follow the orders tutorial to install its scripted runner. |
+
+Run these commands in the ADE checkout. After installing an extra, keep it enabled when invoking `uv run` (for example, `uv run --locked --extra crewai ade serve`). Set `ADE_PROJECTS_ROOT` to the same directory in the terminals running the dashboard and CLI.
+
 ## Stable contract
 
 Workflow state belongs to this workbench. An execution client receives a scoped job packet and returns a structured completion. All models and harnesses use the same agent contracts, artifacts and review records.
 
 ## CrewAI and task context
 
-CrewAI 1.15.45 documents JSONC for new standalone crews. ADE already has one role catalog shared with external workers. Edit a role’s goal, output, procedure and review criterion in [config/roles.json](../config/roles.json). Run `python3 scripts/build_catalog.py` to regenerate the catalog and role guides. The generator assigns tool permissions. The CrewAI adapter reads each role’s goal and deliverable from that catalog, loads its instructions and allowed tools, and creates one Agent and one executable Task for the claimed job.
+ADE uses the same role catalog for CrewAI and external workers. Edit a role’s goal, output, procedure and review criterion in [config/roles.json](../config/roles.json). Run `python3 scripts/build_catalog.py` to regenerate the catalog and role guides. The generator assigns tool permissions. The CrewAI adapter reads each role’s goal and deliverable from that catalog, loads its instructions and allowed tools, and creates one Agent and one executable Task for the claimed job.
 
 A planner links the review to a specific build job using `depends_on`. ADE saves that link in SQLite. The adapter loads each prerequisite’s recorded result into CrewAI Task.context. Only the claimed task runs. A reviewer receives the summary and artifact version and can call `read_artifact` for the full text. This also works when Claude Code or Codex wrote the artifact. The project packet still includes project questions, artifact listings and applicable memory.
 

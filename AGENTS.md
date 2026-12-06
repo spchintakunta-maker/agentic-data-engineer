@@ -10,3 +10,5 @@ Build a local, harness-neutral data engineering workbench. Keep runtime facts se
 - Add meaningful negative cases for permissions, state transitions and data correctness.
 - Keep public package contents synthetic; exclude `.ade/`, credentials, packets and private project exports.
 - Do not commit, push or deploy unless the user explicitly asks.
+
+Use plain English. Explain the reader's goal before the steps, define unfamiliar terms, and show expected results. Keep setup in the getting-started guide and link to it from other pages. Use synthetic examples and identify scripted, mocked, and live runs. When moving a page, update its links, navigation, and publishing checks. Add screenshots only from real application views with synthetic data.

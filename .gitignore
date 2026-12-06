@@ -15,3 +15,5 @@ worker-requests*.jsonl
 
 build/
 *.egg-info/
+
+/site/

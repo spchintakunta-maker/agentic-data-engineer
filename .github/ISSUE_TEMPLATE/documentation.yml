@@ -1,0 +1,15 @@
+name: Documentation feedback
+description: Report unclear instructions, broken links, or missing information.
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page or section
+    validations:
+      required: true
+  - type: textarea
+    id: feedback
+    attributes:
+      label: What were you trying to do and where did you get stuck?
+    validations:
+      required: true

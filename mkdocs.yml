@@ -1,0 +1,51 @@
+site_name: ADE documentation
+repo_url: https://github.com/spchintakunta-maker/agentic-data-engineer
+edit_uri: edit/main/docs/
+strict: true
+theme:
+  name: material
+  palette:
+    scheme: slate
+    primary: teal
+    accent: teal
+  font: false
+  features:
+    - navigation.path
+    - navigation.footer
+    - content.action.edit
+    - content.code.copy
+markdown_extensions:
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+extra_javascript:
+  - https://cdn.jsdelivr.net/npm/mermaid@11.12.2/dist/mermaid.min.js
+  - js/diagrams.js
+hooks:
+  - scripts/docs_site.py
+nav:
+  - Home: README.md
+  - Get started:
+      - Install ADE: GETTING_STARTED.md
+      - ADE concepts: CONCEPTS.md
+      - First project: WALKTHROUGH.md
+      - Orders workshop: orders-workshop.md
+  - Guides:
+      - Models and coding assistants: HARNESSES.md
+      - Reviews and memory: REVIEW_AND_MEMORY.md
+  - Architecture:
+      - System design: DESIGN.md
+      - Agent orchestration: ORCHESTRATION.md
+      - Decisions: PLAN.md
+  - Reference:
+      - Agents: AGENT_CATALOG.md
+      - Tools: TOOLS.md
+      - Contracts: CONTRACTS.md
+      - Requirement coverage: REQUIREMENTS.md
+  - Development:
+      - Add a role or skill: AGENT_TEMPLATE.md
+      - Evaluation: EVALUATION.md
+      - Verification: VERIFICATION.md
+      - Publishing: PUBLISHING.md

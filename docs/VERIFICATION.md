@@ -1,30 +1,27 @@
 # Verification report
 
-## Executed locally
+## Verification record
 
-- **53 automated tests** using Python 3.13.7 on macOS. Tests cover state persistence, mandatory gates, conservative approval invalidation, exact-version reviews, Unicode anchors, feedback routing and human resolution, question synchronization, role permissions, source path escapes, leases and recovery, bounded evaluation, scoped memory, project derivation/profile changes, standalone asks, generated files, exports, provider wire formats and the CLI/worker bridge.
-- **Real SQLite incremental suite:** 11 sequential checks, including equal-version mutation attempts, stale tombstone replay, rollback, recovery and backfill. Logical day columns represent partitions; physical warehouse partition behavior is not asserted.
-- **Mutation checks:** removing the version predicate or using insert-only logic fails meaningful assertions.
-- **Complete scripted-model workflow:** advances through all stages, stopping at requirements, design, task plan, validation and release approvals. This validates orchestration, not model intelligence.
-- **Mock HTTP protocol servers:** exercise both direct provider adapters without sending data to hosted models.
-- **Browser interaction:** opened the local UI, selected a specific artifact passage, saved an anchored draft, submitted the review batch and answered a shared question. Replaced native prompts with application dialogs after identifying in-app browser incompatibility.
-- **Independent skill exercise:** another agent executed the incremental validation skill against flawed SQL and identified real defects. Its findings improved the fixture and regression tests.
-- **Catalog and schema checks:** role hierarchy, scoped skill references, tool registry, workflow profiles and requirement file links.
-- **Packaging checks:** clean archive extraction, byte compilation and source test run; generated runtime assets are also included in the package build layout.
+Tested on December 5, 2026 against ADE 0.1.0, starting from commit `6cafabeba3390fb27a3941db1a00681d17aaed2e` with the repository-experience changes applied locally. Python 3.13.7 on macOS 27.0.1 (arm64).
 
-## Not executed or established
+| Capability | Evidence | Scope |
+|---|---|---|
+| Project stages, approvals, tool permissions, review and persistence | 87 automated tests passed with optional dependencies installed | Local test suite |
+| Provider requests and external worker bridge | Mock provider endpoints and subprocess tests | Protocol and scoped tools |
+| CrewAI adapter and MCP | Automated adapter and session tests | Local tests with mocked model responses |
+| Orders workshop | All four chapters executed in a fresh Bash lab with separate ADE and dbt environments | Scripted work with real dbt and DuckDB queries |
+| Clean wheel installation | Built and installed into a fresh environment outside the checkout. Loaded the catalog and served the installed dashboard assets | Python 3.13.7 on macOS |
+| Documentation | Strict site build, local link and asset checks, rendered workshop HTML included | Local build |
+| Catalog and evaluation cases | 56 agents, 57 skills, 21 tools, 29 requirements and 9 evaluation cases validated | Catalog and case structure |
 
-- No paid/hosted model inference or live evaluator benchmark. Nine benchmark cases and a runner are included; their existence is not a measured quality score.
-- No live Codex/Claude Code session executed this project's worker protocol. The portable bridge itself is tested through a subprocess.
-- No warehouse, cloud catalog, IAM, dbt, Airflow or production data access.
-- No production throughput, physical partition behavior, multi-user security, long-running durability soak test or 100× productivity measurement.
-- No GitHub repository creation, commit, push or deployment.
-- CI is supplied but has not run on GitHub; local results do not claim a Linux/Python 3.11 CI pass.
+The orders workshop produced two orders and $120, reproduced an append-only retry at $160, and returned to $120 after the fix. Metadata discovery identified the seed parent and an independent query found two distinct order IDs. A late correction changed the expected total to $125. The passing stale-delivery report preserved that total.
+
+Live hosted inference, evaluator quality, private warehouse connections, multi-user security, and production throughput are outside this verification. GitHub Pages deployment has not been verified. Historical mock workflow and SQLite fixture checks remain documented in the tests.
 
 ## Deliberate implementation limits
 
 - Single trusted human; whole-project JSON documents stored transactionally in SQLite.
-- Initial routing is heuristic. Role selection can be adjusted through proposed specialists; custom profiles are maintained as configuration. Profile changes and derived projects are CLI-only.
+- Initial routing uses rules. Role selection can be adjusted through proposed specialists. Custom profiles are maintained in configuration. Profile changes and derived projects use the CLI.
 - General YAML syntax is not parsed: JSON-compatible YAML is supported by the syntax checker. Other YAML needs an explicit validator integration.
 - Generated Python is syntax checked, not executed by the managed runtime. Arbitrary-code execution needs a separately enforced sandbox.
 - Polling updates job views; artifact pages preserve the current review and expose explicit refresh to avoid destroying selections/draft text.

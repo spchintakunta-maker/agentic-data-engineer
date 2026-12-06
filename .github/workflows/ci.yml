@@ -19,4 +19,24 @@ jobs:
       - run: uv sync --locked --all-extras --python "${{ matrix.python-version }}"
       - run: .venv/bin/python -m unittest discover -s tests -v
       - run: .venv/bin/python scripts/validate_catalog.py
+      - name: Verify generated catalogs
+        run: |
+          .venv/bin/python scripts/build_catalog.py
+          .venv/bin/python -m ade.tools
+          git diff --exit-code -- agents skills config docs/AGENT_CATALOG.md
       - run: .venv/bin/python scripts/evaluate.py
+  wheel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.13.6"
+      - run: uv build --out-dir "${RUNNER_TEMP}/ade-dist"
+      - name: Install and check the wheel outside the checkout
+        working-directory: ${{ runner.temp }}
+        run: |
+          uv venv --python 3.13 ade-package
+          uv pip install --python ade-package/bin/python ade-dist/*.whl
+          ade-package/bin/ade catalog > /dev/null
+          ade-package/bin/python -c 'from ade.store import ROOT; assert all((ROOT / name).is_dir() for name in ("agents", "skills", "config", "web")); assert (ROOT / "web" / "index.html").is_file()'

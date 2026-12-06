@@ -158,5 +158,29 @@ for name,spec in profiles.items():
     spec['validate'] += ['artifact-writer','documentation-writer']
     workflow['profiles'][name]={s:[a+'-agent' for a in spec[s]] for s in workflow['stages']}
 (ROOT/'config/workflow.json').write_text(json.dumps(workflow,indent=2)+'\n')
-(ROOT/'docs/AGENT_CATALOG.md').write_text('# Agent catalog\n\nRepository-owned contracts. These are not preinstalled personal skills. The runner loads one role and its declared skills per job. All roles can be invoked through a scoped handoff; profiles determine defaults.\n\n| Agent | Parent | Responsibility |\n|---|---|---|\n'+'\n'.join(f'| [{x["name"]}](../agents/{x["name"]}.md) | {x["parent"] or "Human"} | {x["description"]} |' for x in registry)+'\n')
-print(json.dumps({'agents':len(registry),'skills':len(registry)+1,'profiles':list(profiles)}))
+phase_by_lead = {
+    "discovery-lead-agent": "Discovery",
+    "architect-agent": "Architecture",
+    "development-lead-agent": "Development",
+    "testing-lead-agent": "Testing and validation",
+}
+phases = {"Coordination and support": [], **{phase: [] for phase in phase_by_lead.values()}}
+for role in registry:
+    phase = phase_by_lead.get(role["name"]) or phase_by_lead.get(role["parent"], "Coordination and support")
+    phases[phase].append(role)
+
+catalog = [
+    "# Agent catalog",
+    "",
+    "Find a role by the kind of work it does. Each role page lists its responsibilities, "
+    "parent, skills, and tools. The runner loads the assigned role and its declared skills for each job.",
+    "",
+    "[Agent orchestration](ORCHESTRATION.md) · [How to add a role](AGENT_TEMPLATE.md)",
+]
+for phase, roles in phases.items():
+    catalog.extend(["", f"## {phase}", "", "| Agent | Parent | Responsibility |", "|---|---|---|"])
+    for role in roles:
+        name = role["name"]
+        parent = role["parent"] or "Human"
+        catalog.append(f'| [{name}](../agents/{name}.md) | {parent} | {role["description"]} |')
+(ROOT / "docs/AGENT_CATALOG.md").write_text("\n".join(catalog) + "\n")

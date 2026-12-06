@@ -1,0 +1,22 @@
+name: Bug report
+description: Report a reproducible problem in ADE.
+body:
+  - type: input
+    id: environment
+    attributes:
+      label: ADE version or commit, OS, and Python version
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Use synthetic data and remove credentials and private project content.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual results
+    validations:
+      required: true

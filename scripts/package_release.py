@@ -6,7 +6,22 @@ import zipfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 DIRS={'ade','agents','skills','config','web','tests','evals','examples','scripts','docs','.github'}
-FILES={'README.md','LICENSE','CONTRIBUTING.md','SECURITY.md','AGENTS.md','.gitignore','pyproject.toml','CHANGELOG.md','setup.py','MANIFEST.in'}
+FILES={'README.md','LICENSE','CONTRIBUTING.md','SECURITY.md','AGENTS.md','.gitignore','pyproject.toml','CHANGELOG.md','setup.py','MANIFEST.in','SUPPORT.md','mkdocs.yml','docs-requirements.txt','.python-version','uv.lock'}
+
+DEMO = Path("demos/orders-replay")
+DEMO_FILES = {
+    ".gitignore", "Dockerfile", "README.md", "RUNBOOK.md", "TUTORIAL.md",
+    "compose.yaml", "dbt_project.yml", "profiles.yml", "replay.py",
+    "orders_worker.py", "requirements.txt", "pyproject.toml",
+    "models/fct_orders.sql", "seeds/orders.csv",
+    "tutorial/index.html", "tutorial/setup.html", "tutorial/build-orders.html",
+    "tutorial/handle-retries.html", "tutorial/discover-metadata.html",
+    "tutorial/handle-corrections.html", "tutorial/copy.js", "tutorial/workshop.css",
+    "tutorial/corrections/check.py", "tutorial/corrections/fct_orders.sql",
+    "tutorial/corrections/orders.csv",
+}
+FILES.update(str(DEMO / name) for name in DEMO_FILES)
+FILES.add("demos/README.md")
 
 def main():
     target=Path(sys.argv[1] if len(sys.argv)>1 else ROOT.parent/'agentic-data-engineer.zip').resolve()
