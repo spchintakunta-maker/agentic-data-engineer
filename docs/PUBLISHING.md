@@ -12,7 +12,7 @@ uv run --no-project --with-requirements docs-requirements.txt python scripts/che
 uv run --no-project --with-requirements docs-requirements.txt mkdocs serve
 ```
 
-Open the URL printed by MkDocs. Follow **Get started → Orders workshop → Open the rendered workshop**. Mermaid diagrams load from a versioned CDN asset. The HTML workshop and its styles are included in the build.
+Open the URL printed by MkDocs. Follow **Get started → Orders workshop → Browse all four workshop chapters**. Mermaid diagrams load from a versioned CDN asset. The HTML workshop and its styles are included in the build.
 
 ## Repository owner setup
 

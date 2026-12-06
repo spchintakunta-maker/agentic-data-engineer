@@ -20,11 +20,14 @@ def on_files(files, config):
         asset = File(f"workshop/{path.name}", None, config.site_dir, False)
         asset.abs_src_path = str(path)
         files.append(asset)
-    page = File.generated(
-        config, "orders-workshop.md",
-        content=TUTORIAL.read_text().split("[Back to demos]", 1)[0]
-        + "\n[Open the rendered workshop](workshop/index.html)\n",
+    overview = TUTORIAL.read_text().split("[Back to demos]", 1)[0]
+    overview = re.sub(
+        r"<!-- workshop-opening:start -->.*?<!-- workshop-opening:end -->",
+        "[Browse all four workshop chapters](workshop/index.html){ .md-button .md-button--primary }",
+        overview,
+        flags=re.DOTALL,
     )
+    page = File.generated(config, "orders-workshop.md", content=overview)
     files.append(page)
     return files
 

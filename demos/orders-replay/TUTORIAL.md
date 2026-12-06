@@ -1,12 +1,10 @@
 # Orders pipeline workshop
 
-Learn ADE by building a reporting table from synthetic orders and checking what happens when data arrives twice or out of order. The workshop runs locally and uses scripted workers.
+Learn ADE by building a reporting table from synthetic orders and checking what happens when data arrives twice or out of order. You can read the full guide in your browser. The hands-on exercises run locally and use scripted workers.
 
-From the ADE checkout, open the workshop in your browser:
-
-```bash
-python3 -c 'from pathlib import Path; import webbrowser; webbrowser.open(Path("demos/orders-replay/tutorial/index.html").resolve().as_uri())'
-```
+<!-- workshop-opening:start -->
+In your local ADE checkout, open `demos/orders-replay/tutorial/index.html` in your browser. You can double-click the file in Finder or your file manager.
+<!-- workshop-opening:end -->
 
 Choose **Set up your workbench**. The guide walks through four chapters.
 
