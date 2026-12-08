@@ -2,7 +2,12 @@
 
 ## Verification record
 
-Tested on December 5, 2026 against ADE 0.1.0, starting from commit `6cafabeba3390fb27a3941db1a00681d17aaed2e` with the repository-experience changes applied locally. Python 3.13.7 on macOS 27.0.1 (arm64).
+The checks below ran against ADE 0.1.0 on macOS with Python 3.13.
+
+<details>
+<summary>Reproduction details</summary>
+<p>December 5, 2026. Python 3.13.7 on macOS 27.0.1 (arm64). Baseline commit <code>6cafabeba3390fb27a3941db1a00681d17aaed2e</code> with the repository-experience changes applied locally.</p>
+</details>
 
 | Capability | Evidence | Scope |
 |---|---|---|

@@ -4,7 +4,7 @@ Use this guide to open an empty local dashboard. If you want to see a complete p
 
 ## Install and open the dashboard
 
-You need Git, Python 3.11 through 3.13, and uv. The project defaults to Python 3.13. These shell commands are for macOS or Linux. See [verification](VERIFICATION.md) for tested environments.
+On macOS or Linux, you’ll need Git, uv, and Python 3.11–3.13. The setup uses Python 3.13 by default. [Tested environments](VERIFICATION.md).
 
 ```bash
 git clone https://github.com/spchintakunta-maker/agentic-data-engineer.git
@@ -13,7 +13,7 @@ uv sync --locked
 uv run --locked ade serve
 ```
 
-Open the loopback address printed in the terminal, usually **http://127.0.0.1:8765**. You should see a Projects page. Choose **New project** and enter a result you want, such as “Explain how the daily orders model gets its input.”
+Open the address printed in the terminal, usually **http://127.0.0.1:8765**. You should see a Projects page. Choose **New project** and enter a result you want, such as “Explain how the daily orders model gets its input.”
 
 ## Run and review
 
