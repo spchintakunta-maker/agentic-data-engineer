@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ADE from zero: Read through a project</title>
+  <link rel="stylesheet" href="workshop.css">
+</head>
+<body class="lesson">
+  <div class="mast">
+    <a class="brand" href="index.html">ADE Orders workshop</a>
+    <a href="index.html#tutorials">Hands-on tutorials</a>
+  </div>
+  <header class="lesson-title">
+    <h1>ADE from zero</h1>
+    <p>Follow one pipeline from a request to a reviewed release. You can read this entire walkthrough without installing ADE or running a command.</p>
+  </header>
+  <main class="lesson-content">
+    <nav class="lesson-footer" aria-label="On this page">
+      <a href="#basics">What ADE does</a>
+      <a href="#first-project">First project</a>
+      <a href="#changes">Fix and verify changes</a>
+      <a href="#on-your-own">Use ADE yourself</a>
+    </nav>
+
+    <section id="basics">
+      <h2>Start with a request</h2>
+      <blockquote>Build an orders table from two deliveries and report total revenue.</blockquote>
+      <p>ADE is a local workbench for making and reviewing data engineering changes. You describe a goal. ADE organizes the work, saves what each role produces, and pauses for your decisions. You can follow the work in the browser dashboard or drive it from the terminal.</p>
+      <dl>
+        <dt><strong>Agent</strong></dt>
+        <dd>A role with a job to do. The coordinator tracks the project, the architect designs the output, the builder writes SQL, and testing checks what it actually does.</dd>
+        <dt><strong>Runner</strong></dt>
+        <dd>What carries out an agent’s job. The workshop uses a scripted runner for repeatable decisions and runs real SQL in dbt and DuckDB. Your own projects can use a configured model or coding assistant.</dd>
+        <dt><strong>Artifact</strong></dt>
+        <dd>A saved output, such as requirements, SQL, a test report, or a runbook. Versions let you compare what failed with what was fixed.</dd>
+        <dt><strong>Approval</strong></dt>
+        <dd>Your recorded decision to accept the evidence at a stage. Approval lets the project move forward. Deploying the resulting pipeline is a separate action.</dd>
+      </dl>
+      <table>
+        <caption>The two source deliveries</caption>
+        <thead><tr><th scope="col">Batch</th><th scope="col">Order ID</th><th scope="col">Amount</th></tr></thead>
+        <tbody><tr><td>1</td><td>1010</td><td>$80</td></tr><tr><td>2</td><td>1042</td><td>$40</td></tr></tbody>
+        <tfoot><tr><th scope="row" colspan="2">Expected revenue</th><td>$120</td></tr></tfoot>
+      </table>
+      <p>Start by asking what one output row should represent. Here it is one order. Data engineers call that choice the <strong>grain</strong>. Agreeing on the grain gives the builder a target and the reviewer a way to catch duplicate orders.</p>
+    </section>
+
+    <section id="first-project">
+      <h2>Follow the first project in the dashboard</h2>
+      <p><strong>Workflow</strong> shows the current stage and action. <strong>Agents</strong> shows a role’s questions, work, and artifacts. In Workflow you can also open an artifact from the attempt that produced it.</p>
+      <article>
+        <h3>Intake asks a question</h3>
+        <p>After you start the project, Workflow shows <strong>Next task · coordinator-agent</strong>. Choose <strong>Run until input needed</strong>. The job may finish quickly, so the first status you see after running it can be <strong>Waiting for your input</strong>.</p>
+        <blockquote>Should the orders report include the source delivery batch?</blockquote>
+        <p>In the workshop, open the question, select <strong>Order ID and amount only</strong>, and click <strong>Submit answer</strong>. Choosing <strong>Include the source batch</strong> would add a batch column to the design and first-load SQL. The rest of this walkthrough follows the two-column choice.</p>
+        <p>Return to Workflow and run again. The coordinator uses your answer to finish the requirements and ADE pauses at <strong>Waiting for your approval · Requirements</strong>. Answering the question supplies a decision about the data. Approving the requirements accepts the whole agreement.</p>
+      </article>
+
+      <article>
+        <h3>Review the evidence at each stop</h3>
+        <p>Open the current stage in <strong>Workflow</strong> and select the relevant attempt’s artifact. When it meets the check below, click the stage’s <strong>Approve</strong> button, record a reason, and click <strong>Continue</strong> in the dialog. Then use <strong>Continue to …</strong> and <strong>Run until input needed</strong> to move the work forward.</p>
+        <table>
+          <thead><tr><th scope="col">Stage</th><th scope="col">What ADE produces</th><th scope="col">What you check</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Requirements</th><td>Coordinator’s latest intake<br><em>Load both deliveries once. Return one row per order and $120 total.</em></td><td>The agreement includes both deliveries and your column choice.</td></tr>
+            <tr><th scope="row">Discovery and design</th><td>Source findings, followed by the architect’s final design</td><td>Source findings explain where the data comes from. Approve the design when the output is one row per order with the agreed columns.</td></tr>
+            <tr><th scope="row">Task plan</th><td>Builder and reviewer assignments</td><td>The reviewer checks the same SQL version the builder publishes.</td></tr>
+            <tr><th scope="row">Build and validation</th><td>SQL and a test report from running both deliveries</td><td>When Workflow says <strong>Validation evidence ready for your review</strong>, check the SQL version, both order IDs, their amounts, and the $120 total.</td></tr>
+            <tr><th scope="row">Release</th><td>Pipeline guide and on-call note</td><td>A reader can rerun the load and verify the result, and the notes explain what was tested.</td></tr>
+          </tbody>
+        </table>
+        <p>If a check fails, hold approval. On the artifact, save a comment describing the mismatch and submit it as <strong>Request changes</strong>. Review the revised artifact and its evidence before approving.</p>
+      </article>
+
+      <article>
+        <h3>Read the retrospective and inspect the export</h3>
+        <p>After release, the retrospective records what the team learned and what still needs testing. This release proved two fresh deliveries produce $120. The next project tests a repeated delivery.</p>
+        <p>The project export contains the released SQL, versioned artifacts, and recorded decisions. That gives the next engineer both the pipeline and the evidence behind it.</p>
+      </article>
+    </section>
+
+    <section id="changes">
+      <h2>See what changes when the data behaves differently</h2>
+      <article>
+        <h3>Replay the same delivery</h3>
+        <p>A retry runs batch 2 again. The first SQL appends another copy of order 1042. The revised SQL replaces the existing row by order ID.</p>
+        <table>
+          <thead><tr><th scope="col">Check</th><th scope="col">SQL v1</th><th scope="col">SQL v2</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Before retry</th><td>2 rows, $120</td><td>2 rows, $120</td></tr>
+            <tr><th scope="row">After retry</th><td>3 rows, $160</td><td>2 rows, $120</td></tr>
+          </tbody>
+        </table>
+        <p>Testing records the failed result and requests a fix. In Workflow, compare the first and second validation attempts. Approve the revision when order 1042 appears once and the new report names SQL v2. A correct total alone can hide a missing or duplicated row.</p>
+      </article>
+
+      <article>
+        <h3>Trace the report to its source</h3>
+        <p>Lineage explains which inputs feed an output. The dbt manifest identifies the orders seed as a parent of <code>fct_orders</code> and names the configured key. The metadata agent records that finding. A separate DuckDB query checks the data itself and observes two rows and two distinct order IDs. Use both findings when explaining what you know about the report.</p>
+      </article>
+
+      <article>
+        <h3>Keep a correction when older data arrives</h3>
+        <p>A correction changes order 1042 from $40 to $45. If an older delivery arrives after the correction, a model that replaces the row with whichever delivery arrived last can take revenue back to $120. The revised model uses the source version to keep the newer $45 amount. The validation report checks that the correction, its retry, and the stale delivery each leave the total at $125.</p>
+      </article>
+    </section>
+
+    <section id="on-your-own">
+      <h2>Take this workflow to your own project</h2>
+      <p>Give the coordinator a goal and answer the questions that affect the data contract. Decide the row grain before approving the design. Check the exact artifact version and observed results at each review. When an assumption changes, record the clarification and let the affected work be reviewed again.</p>
+      <p>ADE keeps questions, answers, decisions, and artifacts with the project. Reusable lessons can inform later projects when a human approves them and defines their scope. Use the project record to understand what was decided here and why.</p>
+      <details>
+        <summary>Check your understanding</summary>
+        <ol>
+          <li><strong>Why did ADE stop twice in requirements?</strong> First it needed your answer about the batch column. Then it needed you to approve the finished requirements.</li>
+          <li><strong>What proves the retry fix worked?</strong> The report for the revised SQL shows both original orders exactly once and $120 before and after the retry.</li>
+          <li><strong>What proves the correction survived older data?</strong> The stale-delivery result still shows order 1042 at $45 and total revenue of $125.</li>
+        </ol>
+      </details>
+      <nav class="lesson-footer" aria-label="Next steps">
+        <a class="primary" href="setup.html">Run the workshop yourself →</a>
+        <a href="index.html#tutorials">Browse hands-on chapters</a>
+      </nav>
+    </section>
+  </main>
+</body>
+</html>

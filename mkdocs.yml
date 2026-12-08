@@ -33,6 +33,7 @@ nav:
       - ADE concepts: CONCEPTS.md
       - First project: WALKTHROUGH.md
       - Orders workshop: orders-workshop.md
+      - Jaffle Shop sales model: JAFFLE_SHOP.md
   - Guides:
       - Models and coding assistants: HARNESSES.md
       - Reviews and memory: REVIEW_AND_MEMORY.md

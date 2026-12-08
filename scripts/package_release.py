@@ -14,7 +14,7 @@ DEMO_FILES = {
     "compose.yaml", "dbt_project.yml", "profiles.yml", "replay.py",
     "orders_worker.py", "requirements.txt", "pyproject.toml",
     "models/fct_orders.sql", "seeds/orders.csv",
-    "tutorial/index.html", "tutorial/setup.html", "tutorial/build-orders.html",
+    "tutorial/index.html", "tutorial/read-first.html", "tutorial/setup.html", "tutorial/build-orders.html",
     "tutorial/handle-retries.html", "tutorial/discover-metadata.html",
     "tutorial/handle-corrections.html", "tutorial/copy.js", "tutorial/workshop.css",
     "tutorial/corrections/check.py", "tutorial/corrections/fct_orders.sql",

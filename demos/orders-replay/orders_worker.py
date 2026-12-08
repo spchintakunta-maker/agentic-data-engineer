@@ -17,6 +17,9 @@ CORRECTED = {"rows": [[1010, 80], [1042, 45]], "revenue": 125}
 
 BUILD_GOAL = 'Build an orders table from the two source deliveries and report total revenue.'
 MODEL_PATH = 'models/fct_orders.sql'
+BATCH_QUESTION = 'Should the orders report include the source delivery batch?'
+REVENUE_ONLY = 'Order ID and amount only'
+WITH_BATCH = 'Include the source batch'
 FIRST_MODEL = """{{ config(materialized='incremental', incremental_strategy='append', unique_key='order_id') }}
 
 select order_id, amount
@@ -80,6 +83,11 @@ def run_job(packet, tool):
 
     first_load = goal == BUILD_GOAL
     corrections = goal == CORRECTION_GOAL
+    batch_choice = next(
+        (q["answer"] for q in ctx["questions"] if q["text"] == BATCH_QUESTION and q["answer"]),
+        None,
+    )
+    include_batch = batch_choice == WITH_BATCH
     if goal == "Trace the orders reporting table to its source using the dbt inventory.":
         if role in ("coordinator", "discovery-lead"):
             target = "discovery-lead" if role == "coordinator" else "metadata-discovery"
@@ -100,7 +108,21 @@ def run_job(packet, tool):
     if role=='coordinator' and stage=='requirements':
         body='Keep one row per order_id. Replaying batch 2 must preserve both rows and $120 revenue.'
         if first_load:
-            body = 'Load both source deliveries once. Return one row per order and $120 total.'
+            if batch_choice is None:
+                return dict(
+                    status="blocked",
+                    summary="Waiting for the report column requirement.",
+                    artifact="The orders report needs one row per order. Confirm whether readers also need the source batch.",
+                    questions=[dict(text=BATCH_QUESTION, options=[REVENUE_ONLY, WITH_BATCH],
+                                    recommended=REVENUE_ONLY)],
+                    evidence=[],
+                    feedback_responses=[],
+                )
+            body = (
+                "Load both source deliveries once. Return one row per order and $120 total. "
+                + ("Include batch for delivery-level tracing." if include_batch else
+                   "Publish only order_id and amount.")
+            )
         if corrections:
             body = 'After order 1042 changes to $45, a replay or stale delivery must keep two rows and $125.'
         fields['assignments']=[
@@ -130,7 +152,8 @@ def run_job(packet, tool):
     elif role=='architect':
         body='Use one row per order_id. Replace an existing order on retry and compare both snapshots.'
         if first_load:
-            body = 'Load each batch once. Publish order_id and amount at one row per source order.'
+            columns = 'order_id, amount, and batch' if include_batch else 'order_id and amount'
+            body = f'Load each batch once. Publish {columns} at one row per source order.'
         if corrections:
             body = 'Use source_version per order as the authority. Keep received history and publish the newest amount for each affected ID.'
     elif role=='development-lead' and stage=='task-plan':
@@ -151,6 +174,8 @@ def run_job(packet, tool):
     elif role=='sql-builder':
         fixed=bool(ctx['assignment'].get('revision_request'))
         sql = FIRST_MODEL if first_load else existing_model()
+        if first_load and include_batch:
+            sql = sql.replace("select order_id, amount", "select order_id, amount, batch")
         if fixed and corrections:
             sql = (CORRECTIONS / 'fct_orders.sql').read_text()
         elif fixed:

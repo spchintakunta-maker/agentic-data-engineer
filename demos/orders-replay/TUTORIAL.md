@@ -6,7 +6,7 @@ Learn ADE by building a reporting table from synthetic orders and checking what 
 In your local ADE checkout, open `demos/orders-replay/tutorial/index.html` in your browser. You can double-click the file in Finder or your file manager.
 <!-- workshop-opening:end -->
 
-Choose **Set up your workbench**. The guide walks through four chapters.
+Start with **Read the full project walkthrough** to see what ADE does, what it asks you, and what evidence it produces. When you want to try it yourself, choose **Set up your workbench**. The hands-on guide has four chapters.
 
 1. Build the first orders table and confirm two rows and $120 in revenue.
 2. Reproduce a duplicate delivery, review the fix, and confirm the retry returns $120.

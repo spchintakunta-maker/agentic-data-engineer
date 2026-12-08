@@ -23,10 +23,12 @@ def on_files(files, config):
     overview = TUTORIAL.read_text().split("[Back to demos]", 1)[0]
     overview = re.sub(
         r"<!-- workshop-opening:start -->.*?<!-- workshop-opening:end -->",
-        "[Browse all four workshop chapters](workshop/index.html){ .md-button .md-button--primary }",
+        "[Read the full project walkthrough](workshop/read-first.html){ .md-button .md-button--primary }"
+        "\n\n[Browse all four workshop chapters](workshop/index.html)",
         overview,
         flags=re.DOTALL,
     )
+    overview += "\n[Try a four-table retail modeling exercise](JAFFLE_SHOP.md)\n"
     page = File.generated(config, "orders-workshop.md", content=overview)
     files.append(page)
     return files

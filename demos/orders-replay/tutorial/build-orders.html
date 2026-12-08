@@ -3,6 +3,7 @@
 <title>Tutorial 1 · Build an orders table from scratch | ADE orders workshop</title><link rel="stylesheet" href="workshop.css">
 </head><body class="lesson"><div class="mast"><a class="brand" href="index.html"><span class="brandmark" aria-hidden="true">▥</span> ADE <span class="brand-name">/ &nbsp; Orders workshop</span></a><a href="index.html#tutorials">Tutorial index</a></div><header class="lesson-title"><p class="course-label">Tutorial 01 of 04</p><h1>Build an orders table from scratch</h1><p>Turn two deliveries of order data into a revenue report.</p></header>
 <div class="lesson-content"><main id="build"><p>You supply the request and review the evidence. ADE’s SQL builder writes the model. Begin with two synthetic deliveries and an empty project.</p>
+<p>New to ADE? <a href="read-first.html">Read through the full project first</a>. You can follow every decision and result from the browser.</p>
 <p><b>Before you start.</b> Finish <a href="setup.html">workbench setup</a>, then use that same terminal. You will create the first project here. Before approving anything, check that the browser heading starts with “Build an orders table”. <a href="index.html#review-help">How to review an artifact</a></p>
 <article>
 <h3>1. Read the input dataset</h3>
@@ -29,15 +30,30 @@ ADE_URL=&quot;$(python3 -c &#x27;import json, sys; print(json.loads(sys.stdin.re
 <button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
 <p><strong>Check your result.</strong> Select the orders project in the sidebar. The heading reads “Build an orders table from the two source deliveries and report total revenue.” The project is at requirements. A queued coordinator is expected: the next terminal command runs it. You can continue work and record approvals from this tab or from the terminal. Perform each action once.</p>
 </article>
+<aside class="review"><h4>Know where ADE will stop</h4>
+<table><thead><tr><th>Stop</th><th>What to check in Workflow</th></tr></thead><tbody>
+<tr><td>Waiting for your input</td><td>Answer the coordinator’s question about report columns.</td></tr>
+<tr><td>Waiting for your approval · Requirements</td><td>Check the coordinator’s latest intake artifact.</td></tr>
+<tr><td>Waiting for your approval · Design</td><td>Check the architect’s final design artifact.</td></tr>
+<tr><td>Waiting for your approval · Task plan</td><td>Check the builder and reviewer assignments.</td></tr>
+<tr><td>Validation evidence ready for your review</td><td>Check the SQL version and the actual rows from dbt.</td></tr>
+<tr><td>Waiting for your approval · Release</td><td>Check the pipeline guide and on-call note.</td></tr>
+</tbody></table>
+<p>At a gate, select <b>Approve</b> for the current stage, enter your decision, and click <b>Continue</b> in the dialog. To drive the next stage from the dashboard, click <b>Continue to …</b>, then <b>Run until input needed</b> when a task is ready. <code>ade continue</code> also advances an approved stage and runs ready work. Use either path for each action.</p>
+</aside>
 <article>
-<h3>4. Read the coordinator’s requirement</h3>
-<p><code>ade continue</code> runs ready assignments until ADE needs your input. On a new orders project, the coordinator writes the requirements and pauses for your review. In Agents → coordinator-agent → Artifacts, check that the two deliveries must produce two rows totaling $120.</p>
+<h3>4. Run intake and answer the coordinator</h3>
+<p>In <b>Workflow</b>, look for <b>Next task · coordinator-agent</b>. Click <b>Run until input needed</b>, or run the command below. While the job is active, the status can show <b>Running · coordinator-agent</b>. The scripted intake may finish before the dashboard polls, so use the waiting status and saved attempt to confirm what ran.</p>
+<div class="command"><pre><code>ade continue</code></pre>
+<button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
+<p><strong>When it stops:</strong> In <b>Workflow</b>, look for <b>Waiting for your input</b>. Click the coordinator’s question and the dashboard opens that agent’s <b>Questions</b> tab. Select <b>Order ID and amount only</b> for this walkthrough, then click <b>Submit answer</b>. Use <b>Include the source batch</b> if you want to see the alternative design add <code>batch</code> to SQL. Later examples follow the two-column choice.</p>
+<p>Return to <b>Workflow</b> and click <b>Run until input needed</b> again, or run the command again. The first pause was for a question. This time ADE writes the requirements and waits for approval. Open <b>Workflow → Requirements</b> and select the artifact on the coordinator’s latest attempt.</p>
 <div class="command"><pre><code>ade continue</code></pre>
 <button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
 </article>
 <article>
 <h3>5. Approve requirements</h3>
-<p>This saves your quoted decision in the original build project.</p>
+<p>In <b>Workflow</b>, click <b>Approve requirements</b>, enter your decision, then click <b>Continue</b>. The status changes to <b>Requirements complete</b>. The command below does the same thing.</p>
 <aside class="review"><h4>Review the artifact</h4><p>Agents → coordinator-agent → Open agent → Artifacts → Intake summary and proposed agent assignments</p><blockquote>Load both source deliveries once. Return one row per order and $120 total.</blockquote><p>Count the seed rows and add their amounts. You are accepting a first load of both deliveries.</p><p><b>Hold approval if</b> the request omits either delivery or leaves the expected order count unclear.</p></aside>
 <div class="command"><pre><code>ade approve requirements &#x27;Load each delivery once. The two orders should total $120.&#x27;</code></pre>
 <button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
@@ -51,7 +67,7 @@ ADE_URL=&quot;$(python3 -c &#x27;import json, sys; print(json.loads(sys.stdin.re
 </article>
 <article>
 <h3>7. Approve design</h3>
-<p>This saves your quoted decision in the original build project.</p>
+<p>In <b>Workflow</b>, click <b>Approve design</b>, record why you accept the evidence, then click <b>Continue</b>. You can also use the terminal command below.</p>
 <aside class="review"><h4>Review the artifact</h4><p>Agents → architect-agent → Open agent → Artifacts → Architecture spine and consistency review</p><blockquote>Load each batch once. Publish order_id and amount at one row per source order.</blockquote><p>Select the final contract under Work if two design artifacts have the same title. Check the grain and output columns.</p><p><b>Hold approval if</b> the design changes the grain or drops the amount column.</p></aside>
 <div class="command"><pre><code>ade approve design &#x27;Use one reporting row per order with order_id and amount.&#x27;</code></pre>
 <button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
@@ -65,7 +81,7 @@ ADE_URL=&quot;$(python3 -c &#x27;import json, sys; print(json.loads(sys.stdin.re
 </article>
 <article>
 <h3>9. Approve the build and review assignments</h3>
-<p>This saves your quoted decision in the original build project.</p>
+<p>In <b>Workflow</b>, click <b>Approve task plan</b>, record why you accept the evidence, then click <b>Continue</b>. You can also use the terminal command below.</p>
 <aside class="review"><h4>Review the artifact</h4><p>Agents → task-planner-agent → Open agent → Artifacts → Task plan with acceptance tests and dependencies</p><blockquote>Build the orders model, then review its exact version.</blockquote><p>This short plan describes the dependency. In Workflow, confirm the SQL reviewer follows the builder. A review of an unspecified version cannot support a later release.</p><p><b>Hold approval if</b> the reviewer can start before the builder publishes the SQL.</p></aside>
 <div class="command"><pre><code>ade approve task-plan &#x27;Build the model and independently check both deliveries.&#x27;</code></pre>
 <button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
@@ -79,7 +95,7 @@ ADE_URL=&quot;$(python3 -c &#x27;import json, sys; print(json.loads(sys.stdin.re
 </article>
 <article>
 <h3>11. Accept the first-load test evidence</h3>
-<p>This saves your quoted decision in the original build project.</p>
+<p>In <b>Workflow</b>, click <b>Approve validation</b>, record why you accept the evidence, then click <b>Continue</b>. You can also use the terminal command below.</p>
 <aside class="review"><h4>Review the artifact</h4><p>Agents → testing-lead-agent → Open agent → Artifacts → Coverage and validation summary</p><blockquote>first_load → rows [[1010, 80], [1042, 40]], revenue 120</blockquote><p>The report is JSON. Read sql.version, then report.first_load.rows and revenue. Both IDs should appear exactly once.</p><p><b>Hold approval if</b> either order is missing, duplicated, or has the wrong amount, even if the total is $120.</p></aside>
 <div class="command"><pre><code>ade approve validate &#x27;I checked the two order rows and the $120 total.&#x27;</code></pre>
 <button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
@@ -93,7 +109,7 @@ ADE_URL=&quot;$(python3 -c &#x27;import json, sys; print(json.loads(sys.stdin.re
 </article>
 <article>
 <h3>13. Approve release</h3>
-<p>This saves your quoted decision in the original build project.</p>
+<p>In <b>Workflow</b>, click <b>Approve release</b>, record why you accept the evidence, then click <b>Continue</b>. You can also use the terminal command below.</p>
 <aside class="review"><h4>Review the artifact</h4><p>Agents → documentation-writer-agent → Open agent → Artifacts → Review packet and documentation</p><blockquote>Compare both order IDs and their amounts against the seed before accepting the load.</blockquote><p>Use the Work tab, find the job “Publish the on-call runbook”, and click Open artifact to pick the right document. Look for the expected rows and attached evidence from the version you reviewed.</p><p><b>Hold approval if</b> the runbook provides no way to check the two orders against the seed.</p></aside>
 <div class="command"><pre><code>ade approve release &#x27;Accept the first-load pipeline and its evidence.&#x27;</code></pre>
 <button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
