@@ -8,10 +8,33 @@
 |---|---|
 | CrewAI managed execution | Run `uv sync --locked --extra crewai`, then set a provider and model using the examples below. The dashboard or CLI can run the queued job. |
 | Direct API execution | Use the base install and set `ADE_RUNNER=direct` along with a provider and model. |
-| External coding assistant | Use the CLI worker bridge to send the assigned job to your coding assistant. Install the `mcp` extra if you want the MCP worker bridge. |
+| Claude Code | [Start a project with `ade claude`](#use-claude-code-with-a-dashboard-project) and review the work in the dashboard. |
+| Codex or another coding assistant | [Use the command-line worker](#external-terminal-harness-codex-claude-code-or-another-client) to connect to an existing project. |
 | Workshop | Follow the orders tutorial to install its scripted runner. |
 
 Run these commands in the ADE checkout. After installing an extra, keep it enabled when invoking `uv run` (for example, `uv run --locked --extra crewai ade serve`). Set `ADE_PROJECTS_ROOT` to the same directory in the terminals running the dashboard and CLI.
+
+## Use Claude Code with a dashboard project
+
+With Claude Code installed and signed in, open a terminal in the same checkout as the [dashboard](GETTING_STARTED.md#install-and-open-the-dashboard).
+
+```bash
+uv run --locked ade claude "Make order retries safe"
+```
+
+ADE creates the project, prints its ID, and opens an interactive Claude Code session for it. From a Git repository root, ADE uses that checkout for the project’s worktree unless you configured another source. If the dashboard uses a custom projects directory, source, or metadata file, use the same settings in both terminals.
+
+To reopen a project you already created, open it in the dashboard and select **Copy ID** under the title. Replace `PROJECT_ID` with that value:
+
+```bash
+uv run --locked ade claude --project PROJECT_ID
+```
+
+This opens a fresh Claude Code session for the saved ADE project.
+
+When Claude Code stops, open the project’s **Workflow** tab. Answer questions, review results, or approve the stage there as needed. After approving, use the dashboard’s **Continue to …** button when it appears. Then tell Claude Code to continue the same project.
+
+This command uses your Claude Code sign-in. The dashboard’s **Run next task** and **Run until input needed** buttons use a separately configured ADE runner.
 
 ## Stable contract
 

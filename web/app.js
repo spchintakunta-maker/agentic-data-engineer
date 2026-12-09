@@ -42,7 +42,26 @@ window.addEventListener('hashchange',()=>route().catch(showError));
 async function refresh(){const id=current?.id;if(!id)return;const p=await api('get',{project_id:id});if(current?.id!==id)return;current=p;await list();render();}
 function badge(text){return el('span',text,'badge '+text);}
 function card(title,text){const c=el('div',undefined,'card');c.append(el('h3',title));if(text)c.append(el('p',text));return c;}
-function render(){graphObserver?.disconnect();if(!current)return;$('project-heading').replaceChildren(el('h2',current.goal),badge(current.profile),badge('Project stage: '+current.stage),badge(current.status),button('Refresh project',refresh));$('tabs').replaceChildren(...['Workflow','Agents','Activity'].map(t=>button(t,()=>{tab=t;selectedAgent=null;render();},t===tab?'active':'')));const area=$('content');
+function projectIdentity(id){
+  const row=el('div',undefined,'toolbar');
+  row.append(el('span','Project ID'),el('code',id));
+  if(navigator.clipboard){
+    const copy=button('Copy ID',async()=>{
+      await navigator.clipboard.writeText(id);
+      $('notice').textContent='Project ID copied.';
+    });
+    copy.setAttribute('aria-label','Copy project ID');
+    row.append(copy);
+  }
+  return row;
+}
+function render(){
+  graphObserver?.disconnect();
+  if(!current)return;
+  $('project-heading').replaceChildren(el('h2',current.goal),projectIdentity(current.id),
+    badge(current.profile),badge('Project stage: '+current.stage),badge(current.status),button('Refresh project',refresh));
+  $('tabs').replaceChildren(...['Workflow','Agents','Activity'].map(t=>button(t,()=>{tab=t;selectedAgent=null;render();},t===tab?'active':'')));
+  const area=$('content');
   if(tab==='Activity'){
     let feed=area.querySelector('.activity-feed');
     if(!feed || feed.dataset.project!==current.id){

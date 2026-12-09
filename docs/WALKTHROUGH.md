@@ -10,7 +10,9 @@ From the checkout, start the workbench. This command prints the dashboard addres
 python3 -m ade serve
 ```
 
-Open the printed address, select **+ New project**, and enter your goal. For example, enter “Add an orders YAML configuration.” Check that the project heading matches your request. Copy the project ID at the end of the URL if you plan to export the results.
+If you use Claude Code, [create the project with `ade claude`](HARNESSES.md#use-claude-code-with-a-dashboard-project) in a second terminal. Open the printed dashboard address to review the work.
+
+To create the project in the dashboard, open its address, select **+ New project**, and enter your goal. For example, enter “Add an orders YAML configuration.” Check that the project heading matches your request. Select **Copy ID** under the title if you plan to export the results.
 
 If you prefer the CLI, open another terminal, activate the [ADE environment](HARNESSES.md) and set the same projects root. It creates a separate config project and returns its ID. Choose one creation method for this exercise.
 
@@ -43,7 +45,7 @@ The dashboard also creates a worktree when its configured source is a Git reposi
 
 ## Run the next task
 
-With a [managed model configured](HARNESSES.md), select **Workflow → Run until input needed** to let jobs run sequentially until ADE needs your decision. **Run next task** executes one ready job. With an external harness, use its assigned job packet. **Activity** shows which agent ran and which attempt produced a result.
+If you launched with Claude Code, continue work in that session. To connect it to a project you already created, [open that project with Claude Code](HARNESSES.md#use-claude-code-with-a-dashboard-project). With a [managed model configured](HARNESSES.md), select **Workflow → Run until input needed** to run jobs until ADE needs your decision. **Run next task** runs one ready job. **Activity** shows which attempt produced each result.
 
 In the same terminal, use the project ID to continue to the next decision.
 

@@ -40,7 +40,7 @@ uv sync --locked
 uv run --locked ade serve
 ```
 
-Open the address printed in the terminal, usually **http://127.0.0.1:8765**. Choose **New project** and describe your goal. You can use the dashboard without an API key. To run agents on your own project, configure a model or connect a coding assistant. [Full setup and first project](docs/GETTING_STARTED.md).
+Open the address printed in the terminal, usually **http://127.0.0.1:8765**. If you use Claude Code, run `uv run --locked ade claude "Make order retries safe"` in a second terminal. ADE creates the project and opens Claude Code for it. Use the dashboard to review the work and make decisions. [Full setup and first project](docs/GETTING_STARTED.md).
 
 ## What you can do
 

@@ -1,7 +1,10 @@
 import io
+import json
+import shlex
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
 from unittest.mock import patch
 
 from ade.cli import main
@@ -32,6 +35,47 @@ class ProjectCommandTests(unittest.TestCase):
             with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 self.command("continue", child)
         self.assertEqual(store.get(child)["jobs"][0]["status"], "queued")
+
+    def test_claude_creates_a_project_and_starts_with_its_assignment_command(self):
+        from contextlib import chdir
+
+        with chdir(self.home), patch("ade.cli.shutil.which", return_value="/bin/claude"), \
+                patch("ade.cli.subprocess.call", return_value=0) as run:
+            with self.assertRaises(SystemExit) as result:
+                self.command("claude", "Make order retries safe")
+        self.assertEqual(result.exception.code, 0)
+        project, = Store(self.home).list()
+        self.assertEqual(project["goal"], "Make order retries safe")
+        executable, prompt = run.call_args.args[0]
+        self.assertEqual(executable, "/bin/claude")
+        self.assertIn(project["id"], prompt)
+        handoff_line = prompt.splitlines()[1].removeprefix("Request its next assignment with: ")
+        command = shlex.split(handoff_line)
+        self.assertEqual(command[1:6], ["-m", "ade", "--home", str(Path(self.home).resolve()), "call"])
+        packet = json.loads(self.command(*command[5:]))["result"]
+        self.assertEqual(packet["project_id"], project["id"])
+        self.assertEqual(packet["agent"], "coordinator-agent")
+
+    def test_claude_opens_existing_project_and_preserves_its_exit_code(self):
+        project_id = self.command("create", "Keep the existing requirements")
+        with patch("ade.cli.shutil.which", return_value="/bin/claude"), \
+                patch("ade.cli.subprocess.call", return_value=7) as run:
+            with self.assertRaises(SystemExit) as result:
+                self.command("claude", "--project", project_id)
+            self.assertEqual(result.exception.code, 7)
+            self.assertIn(project_id, run.call_args.args[0][1])
+            run.reset_mock()
+            with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                self.command("claude", "--project", "unknown")
+            run.assert_not_called()
+        self.assertEqual([p["id"] for p in Store(self.home).list()], [project_id])
+
+    def test_claude_missing_does_not_create_a_project(self):
+        with patch("ade.cli.shutil.which", return_value=None), redirect_stderr(io.StringIO()) as error:
+            with self.assertRaises(SystemExit):
+                self.command("claude", "Make order retries safe")
+        self.assertIn("Claude Code is required", error.getvalue())
+        self.assertFalse((Path(self.home) / "state.db").exists())
 
     def test_worktrees_isolate_two_projects_and_infer_current_project(self):
         from contextlib import chdir

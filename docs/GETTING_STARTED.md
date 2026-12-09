@@ -13,13 +13,19 @@ uv sync --locked
 uv run --locked ade serve
 ```
 
-Open the address printed in the terminal, usually **http://127.0.0.1:8765**. You should see a Projects page. Choose **New project** and enter a result you want, such as “Explain how the daily orders model gets its input.”
+Open the address printed in the terminal, usually **http://127.0.0.1:8765**. You should see a Projects page. Leave the server running while you work.
 
 ## Run and review
 
-The dashboard can create a project and show saved data without a model account. For agent execution on your own project, choose a model or coding assistant in the [integration guide](HARNESSES.md). For a credential-free run with real SQL, use the scripted workshop.
+If you use Claude Code, open a second terminal in the same checkout and run:
 
-Once your runner is ready, follow the [project walkthrough](WALKTHROUGH.md) to run work, review artifacts, and export results.
+```bash
+uv run --locked ade claude "Explain how the daily orders model gets its input"
+```
+
+ADE creates the project and opens Claude Code with the project already selected. Reload the dashboard to see it in **Projects**, then open it to answer questions, review artifacts, and approve stages. The project ID appears under its title. [Start or reopen a project with Claude Code](HARNESSES.md#use-claude-code-with-a-dashboard-project).
+
+To run jobs directly from the dashboard, choose **New project** and [configure a model](HARNESSES.md). For a credential-free run with real SQL, use the scripted workshop. The [project walkthrough](WALKTHROUGH.md) shows how to review artifacts and export results.
 
 ## Troubleshooting
 

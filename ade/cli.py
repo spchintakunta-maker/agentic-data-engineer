@@ -3,13 +3,44 @@ from contextlib import redirect_stdout
 import argparse
 import json
 import os
-import sys
 import shlex
+import shutil
 import subprocess
+import sys
 from pathlib import Path
 from .store import Store
 from .service import Service
 from .worktrees import enclosing_home, checked_path, repo_root
+
+def launch_claude(executable, service, args):
+    if args.project:
+        project = service.call({"action": "get", "project_id": args.project})
+    else:
+        service.source = service.source or repo_root(Path.cwd())
+        project = service.call({"action": "create", "goal": args.goal})
+
+    project_id = project["id"]
+    command = [sys.executable, "-m", "ade", "--home", str(service.store.home)]
+    for option, path in (("--source", service.source), ("--metadata", service.metadata)):
+        if path:
+            command.extend([option, str(Path(path).expanduser().resolve())])
+    ade = shlex.join(command)
+    handoff = shlex.quote(json.dumps({"action": "handoff", "project_id": project_id}))
+    prompt = (
+        f"Work on ADE project {project_id} only. It already exists.\n"
+        f"Request its next assignment with: {ade} call {handoff}\n"
+        "Save the response to a private temporary packet outside the repository. "
+        f"Use {ade} worker with the packet path and newline-delimited JSON on stdin. "
+        "Read the assignment from the packet. Follow its role and use only its scoped "
+        "ADE tools. Submit the result with the worker's complete action. "
+        "Remove the packet after submitting. Repeat for ready assignments in the current stage. "
+        "If ADE stops giving assignments, tell the user what needs attention in the dashboard. "
+        "Leave answers, reviews, approvals, retries, and stage advances to the user. "
+        "Wait for the user to ask you to continue. Do not commit, push, or deploy."
+    )
+    print(f"Project: {project['goal']}\nProject ID: {project_id}", flush=True)
+    return subprocess.call([executable, prompt])
+
 
 def main():
     parser=argparse.ArgumentParser(description='Local model-neutral agentic data engineering workbench')
@@ -33,6 +64,10 @@ def main():
     create.add_argument("goal")
     create.add_argument("--profile")
     create.add_argument("--repo", help="Create an isolated worktree from this local Git repository")
+    claude = sub.add_parser("claude", help="Open Claude Code for a new or existing ADE project")
+    target = claude.add_mutually_exclusive_group(required=True)
+    target.add_argument("goal", nargs="?", help="Create a project with this goal")
+    target.add_argument("--project", metavar="ID", help="Open an existing project")
     derive = sub.add_parser("derive", help="Start a project from an existing project")
     derive.add_argument("project_id", help="Parent project ID")
     derive.add_argument("goal")
@@ -46,6 +81,10 @@ def main():
                             ("advance", "Move to the next stage when ready")):
         sub.add_parser(name, help=help_text).add_argument("project_id", nargs="?")
     args=parser.parse_args()
+    if args.command == "claude":
+        claude_executable = shutil.which("claude")
+        if claude_executable is None:
+            parser.error("Claude Code is required. Install it and make sure 'claude' is on your PATH.")
     home = args.home or os.getenv('ADE_PROJECTS_ROOT') or os.getenv('ADE_HOME') or enclosing_home(Path.cwd())
     if args.command == "start":
         checkout = next((p for p in (Path.cwd(), *Path.cwd().parents) if repo_root(p)), None)
@@ -54,6 +93,8 @@ def main():
         home = home or checkout / ".ade"
     service=Service(Store(home),args.source,args.metadata)
     try:
+        if args.command == "claude":
+            raise SystemExit(launch_claude(claude_executable, service, args))
         if args.command == "start":
             service.source = checkout
             if args.from_current:
@@ -145,7 +186,7 @@ def main():
             result=export_project(service.store,args.project_id,Path(args.directory))
         print(json.dumps({'ok':True,'result':result},ensure_ascii=False))
     except (ValueError,KeyError,TypeError,OSError,RuntimeError) as exc:
-        if args.command in {"start", "create", "derive", "continue", "run", "advance", "approve"}:
+        if args.command in {"claude", "start", "create", "derive", "continue", "run", "advance", "approve"}:
             print(str(exc), file=sys.stderr)
             raise SystemExit(1)
         print(json.dumps({'ok':False,'error':str(exc)})); raise SystemExit(1)
