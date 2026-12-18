@@ -167,7 +167,31 @@ When a builder completes an accepted assignment that wrote a workspace file, ADE
 
 The worker reads the pinned versions and returns `validation_outcome` (`passed` or `needs_fix`) with evidence, or blocks the task if the check cannot run. A failing specialist routes its finding to the testing lead. The lead sends a versioned handoff to development. Consultation and repair jobs can take turns during Build. When the builder publishes a revision, testing receives the new version. The attempt record preserves the inputs used for each check.
 
-### Required checks for stateful changes
+### Review the technical specification before approving Design
+
+The architect owns technical decisions. Once change-impact, design, and review assignments finish, ADE assigns the documentation writer to consolidate their work. The writer uses the current artifact versions and cites the evidence behind decisions. The approved specification gives the task planner and builders one design to work from.
+
+In **Workflow**, open **Review technical specification**. Start with the decision, scope, and unresolved risks. The document covers architecture and affected consumers, interfaces and data contracts, control flow and failure behavior, tradeoffs, operational plans, and how to verify the expected outcomes. Expand **Supporting artifacts** to inspect the exact source versions. Use **Request changes** on the specification if a contract or pass criterion is unclear.
+
+ADE checks that each required section has content, tracks source versions, and records the specification version in the human design approval. A material source revision requires an updated specification and fresh approval. The reviewer checks whether the prose is specific, the design is sound, and the cited evidence supports each conclusion. The writing rules call for plain, formal English and distinguish proposed checks from executed evidence.
+
+### Follow outcomes and risks from requirements to release
+
+New dashboard projects require end-to-end coverage. For a new CLI project, add `--require-e2e` to `ade start`, `ade create`, or `ade claude`. An existing project can turn it on during Requirements in **Evaluations → End-to-end coverage**. A project started with `ade derive` inherits the parent's setting and records its own outcomes, risks, and tests.
+
+| Stage | What to review |
+|---|---|
+| Requirements | Check the business goal, the observable outcomes, and what can go wrong. The requirements agent gives each outcome or risk a stable ID. If an item is outside scope, select **Exclude** and record why. A change to that item reopens its scope decision. |
+| Design | Confirm what consumers should see during a failure or recovery, and identify where the real workflow can be tested. Use **Reopen requirements** if discovery or design uncovers a new risk. |
+| Task plan | Check that every in-scope ID has an end-to-end test. Each test names its starting state, ordered actions, expected observations, independent verifier, owner, environment, and the published files to pin. Open the task-plan artifact to request changes if the mapping is incomplete. |
+| Build and Validation | Run the tests against the published versions. Record what the verifier observed in **Evaluations**, together with the environment and run reference. ADE compares each observed JSON value against the expected value in the plan. A failed or blocked scenario stays open. After a fix, rerun the affected scenarios on the new versions. |
+| Release | Review the coverage and approve current evidence. Missing, failed, blocked, and stale results block validation and release. |
+
+For an orders pipeline, `OUT-1` could require two orders totaling $120 after the initial deliveries. `RISK-1` could require the same two rows and total after retrying the second delivery. Run both deliveries and the retry against the same database. If a separate reader could see a partial write, inject a failure and check what that reader sees during the write and after rollback. Derive the expected rows from the source orders.
+
+ADE records the results and checks coverage and versions. A human records the external test run, including its reference. ADE has no generic CI or warehouse runner and cannot authenticate an external reference. Pin every published file that can affect the test and identify other inputs, such as an immutable fixture or warehouse snapshot, in the run report. The matrix covers registered outcomes and risks. Finding additional risks still takes review.
+
+### Additional required checks for stateful changes
 
 During design, agree on which scenarios would block approval. In **Evaluations → Required validation**, add the scenarios with their published workspace paths, expected behavior, and required execution environment. For example, a replay test may need the model and orchestration files, a gated run followed by a passing run, and an isolated warehouse with the same write privileges as the deployment.
 

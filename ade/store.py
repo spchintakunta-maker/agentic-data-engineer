@@ -149,13 +149,16 @@ class Store:
     def list(self):
         with self.connect() as db: rows=db.execute('SELECT body FROM projects').fetchall()
         return sorted([json.loads(r[0]) for r in rows],key=lambda p:p['updated_at'],reverse=True)
-    def create(self,goal,profile=None, evaluation_policy='on_request', *, repo=None, title=None):
+    def create(self,goal,profile=None, evaluation_policy='on_request', *, repo=None, title=None, require_e2e=False):
         require(evaluation_policy in ('on_request','always'), 'Unknown evaluation policy')
         require(isinstance(goal,str) and bool(goal.strip()) and len(goal)<10000,'A concise goal is required')
         profile=profile or route(goal); require(profile in WORKFLOW['profiles'],'Unknown profile')
         p={'id':uid(),'goal':goal,'title':project_title(goal,title),'profile':profile,'stage':'requirements','status':'active','epoch':0,
            'created_at':time.time(),'updated_at':time.time(),'artifacts':{},'questions':[],
            'reviews':[],'approvals':{},'jobs':[],'events':[],'lessons':[],'memory':[], 'proposals':[]}
+        require(type(require_e2e) is bool, 'Choose whether to require end-to-end coverage')
+        if require_e2e:
+            p['acceptance'] = {'items': {}, 'exclusions': {}, 'results': {}}
         p['scheduling']='agent_assigned'
         if title is not None:
             p['title_source']='human'
@@ -245,21 +248,26 @@ class Store:
             c['status']='resolved'; event(p,'comment_resolved',comment=cid,actor='human')
         return c
     def approve(self,pid,stage,quote,recommendation_attempts=None):
+        from . import design_spec
+        from .acceptance import blockers
         from .validation_evidence import require_checks
         require(stage in WORKFLOW['gates'],'Not an approval gate')
         require(isinstance(quote,str) and quote.strip(),'Your exact decision is required')
         with self.edit(pid) as p:
             require(p['stage']==stage,'Only the current gate can be approved')
             require(not any(j['stage']==stage and j['status']!='complete' for j in p['jobs']),'Stage jobs are incomplete')
+            coverage_blockers = blockers(p, stage)
+            require(not coverage_blockers, ' '.join(coverage_blockers))
             if stage == 'validate':
                 require(not missing_validation(p), 'Passing validation evidence required for current build versions')
             if stage in ('validate','release'):
                 require_checks(p)
-            if stage == 'design' and p.get('scheduling') == 'agent_assigned':
-                design_jobs = [j for j in p['jobs'] if j['stage'] == stage and j['status'] == 'complete']
-                impacts = [j['finished_at'] for j in design_jobs if j['agent'] == 'change-impact-agent' and j.get('finished_at')]
-                require(impacts and any(j['agent'] == 'architect-agent' and j.get('started_at', 0) >= max(impacts)
-                                        for j in design_jobs), 'Complete change-impact analysis followed by an architect design')
+            if stage == 'design':
+                if p.get('scheduling') == 'agent_assigned':
+                    require(design_spec.architecture_ready(p),
+                            'Complete change-impact analysis followed by an architect design')
+                spec = design_spec.current(p)
+                require(spec, 'Complete the current technical specification before approving Design')
             require(not any(q['answer'] is None for q in p['questions']),'Open questions block approval')
             require(not any(c['status']!='resolved' for r in p['reviews'] if r['status']=='submitted' for c in r['comments']),'Open review comments block approval')
             require(not any(r['status']=='draft' and r['comments'] for r in p['reviews']),'Submit pending draft feedback first')
@@ -270,10 +278,14 @@ class Store:
             require(isinstance(selected, list) and all(isinstance(i,str) and i in eligible for i in selected),
                     'Select current recommendations from this stage')
             decision['recommendation_attempts'] = selected
+            if stage == 'design':
+                decision['technical_spec'] = {'artifact_id': spec['artifact_id'], 'version': spec['version']}
             p['approvals'][stage]=decision; event(p,'gate_approved',stage=stage,**decision,actor='human')
             p['memory'].append({'kind':'decision','source':stage,'text':quote,'fingerprint':decision['fingerprint']})
         return decision
     def advance(self,pid):
+        from . import design_spec
+        from .acceptance import blockers
         from .validation_evidence import require_checks
         with self.edit(pid) as p:
             require(p['status']!='paused','Project paused')
@@ -283,6 +295,8 @@ class Store:
             if stage == 'build':
                 from .orchestration import runnable_jobs
                 require(not any(j.get('during_build') for j in runnable_jobs(p)), 'Run ready validation work first')
+            coverage_blockers = blockers(p, stage)
+            require(not coverage_blockers, ' '.join(coverage_blockers))
             if stage == 'validate':
                 require(not missing_validation(p), 'Current validation evidence required')
             if stage in ('validate','release'):
@@ -290,6 +304,10 @@ class Store:
             if stage in WORKFLOW['gates']:
                 d=p['approvals'].get(stage)
                 require(d and not d['stale'] and d['fingerprint']==fingerprint(p,stage),'Human approval required')
+                if stage == 'design' and d.get('technical_spec'):
+                    spec = design_spec.current(p)
+                    require(spec and all(spec[key] == value for key, value in d['technical_spec'].items()),
+                            'Review and approve the current technical specification')
             if stage==STAGES[-1]:
                 require(all(l['status']!='proposed' for l in p['lessons']),'Decide all proposed lessons before closing')
                 p['status']='done'
@@ -431,11 +449,12 @@ class Store:
             event(p,'profile_changed',profile=profile,reason=reason,actor='human')
         return p
 
-    def derive(self,pid,goal,profile=None,copy_artifacts=False):
+    def derive(self,pid,goal,profile=None,copy_artifacts=False,require_e2e=None):
         from .worktrees import checked_path
         parent=self.get(pid)
         repo = checked_path(parent['worktree']) if parent.get('worktree') else None
-        child=self.create(goal,profile or parent['profile'],repo=repo)
+        child=self.create(goal,profile or parent['profile'],repo=repo,
+                          require_e2e=bool(parent.get('acceptance')) if require_e2e is None else require_e2e)
         with self.edit(child['id']) as p:
             p['lineage']={'parent_project':pid,'mode':'copy' if copy_artifacts else 'reference','at':time.time()}
             if copy_artifacts:

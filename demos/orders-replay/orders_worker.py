@@ -214,6 +214,49 @@ def run_job(packet, tool):
         body='Prepare the pipeline guide and on-call runbook for review.'
         fields['assignments']=[assign('guide','documentation-writer','release','Publish the pipeline guide.'),
             assign('runbook','documentation-writer','release','Publish the on-call runbook.')]
+    elif role=='documentation-writer' and 'technical_spec' in ctx:
+        columns = 'order_id, amount, and batch' if include_batch else 'order_id and amount'
+        design = ('Replace orders by order ID when a delivery repeats.' if not first_load else
+                  'Read each of the first two deliveries in order.')
+        if corrections:
+            design = 'Keep the amount from the highest source_version for each order.'
+        expected = ('After the $45 correction, replay and stale delivery keep both orders and $125.'
+                    if corrections else 'The two published rows are (1010, 80) and (1042, 40), totaling $120.')
+        steps = ('Load versions 1, 2, and then the stale version 1 for order 1042.'
+                 if corrections else 'Load deliveries 1 and 2.' if first_load else
+                 'Load deliveries 1 and 2, then replay delivery 2 in the same database.')
+        source_list = ctx['technical_spec']['sources']
+        architecture = next(ref for ref in reversed(source_list)
+                            if ref['owner'] == 'architect-agent')
+        body = f"""# Orders model technical specification
+
+## Review summary
+Approve the reporting model for the workshop. {design}
+
+## Requirements and scope
+The report provides one row per order so readers can sum revenue. {expected}
+Deployment to a shared warehouse is outside this workshop.
+
+## Architecture and change impact
+The dbt model reads the order seed and publishes the reporting table used by the revenue query.
+A duplicate or outdated row changes that query's total. See {architecture['artifact_id']} v{architecture['version']}.
+
+## Interfaces and data contracts
+The model publishes {columns} at order grain. The input delivery is selected by batch.
+The amount comes from the order source and is measured in whole dollars.
+
+## Data and control flow
+{steps} Compare the committed reporting rows after each load.
+
+## Decisions and tradeoffs
+Order ID defines the reporting key. Checking both rows and revenue can catch incorrect amounts that a distinct-count check would miss.
+
+## Operations, risks, and open items
+The workshop runs in an isolated local database. If a load fails or a snapshot differs, keep release approval open and inspect the SQL version and run report.
+
+## Validation plan
+Planned. {steps} Compare the resulting order IDs, amounts, and total against the source records. {expected}
+"""
     elif role=='documentation-writer':
         name='RUNBOOK.md' if 'runbook' in task else 'README.md'
         for asset in reversed(ctx["artifacts"]):

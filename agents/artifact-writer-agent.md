@@ -29,7 +29,7 @@ Cite file paths or artifact IDs and versions. Report `blocked` when a required f
 1. Open with a short review summary that states the outcome, why it matters, and what the developer should decide next. if no decision is needed, say what has been established.
 2. Immediately list the evidence that could change that decision. cite the exact artifact id and version, or file path and recorded attempt. for each decisive check, state expected and observed results and what ran.
 3. Surface blockers, failed checks, and unresolved questions before background. explain the consequence and name the next action or owner when known. label checks as executed, proposed, or blocked.
-4. Move supporting context, reproduction steps, and decision history below the review summary. name the affected table, job, or file. use short sentences and familiar words.
+4. Move supporting context, reproduction steps, and decision history below the review summary. name the affected table, job, or file. use short sentences and familiar words. cut generic assurances, filler, and repeated claims.
 5. Use attempt records to connect questions, supplied answers, decisions, output versions, and evaluator findings. quote human decisions exactly and identify what was approved.
 
 ## Tools and access

@@ -14,6 +14,20 @@ Score these dimensions separately when designing richer reports: correctness, co
 
 A revision must respond to specific findings. Criteria remain stable during the loop. After three subject attempts, the workflow blocks and requires a human retry decision with a reason. No hidden unlimited repair loop exists.
 
+## Review end-to-end coverage
+
+Within a project, open **Evaluations → End-to-end coverage**. Each row links an outcome or risk to its planned tests. Open a test to see its starting state, required environment, published file versions, and expected and actual values. A passing result requires every expected value to match the corresponding observation. A changed test plan or published input requires current evidence.
+
+The project coverage view answers whether the planned data workflow behaved as expected. Deliverable reviews and benchmark cases measure how agents handled their assigned work. [Follow coverage through the project stages](ORCHESTRATION.md#follow-outcomes-and-risks-from-requirements-to-release).
+
+Run the synthetic orders approval journey locally:
+
+```bash
+python3 -m unittest tests.test_acceptance_e2e -v
+```
+
+The test uses scripted ADE assignments and SQLite to exercise planning, replay, rollback, a failed test, a builder revision, stale evidence, and release approval.
+
 ## Included benchmark
 
 Open **ADE Evaluations** in the dashboard sidebar to browse the 11 synthetic cases, including three holdouts. Open a case to read its candidate response, supplied evidence, and expected verdict. The two artifact-writing cases check whether the opening gives the reviewer the decision, evidence, and blockers. The page validates and displays the dataset without running a model.

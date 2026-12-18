@@ -1,6 +1,7 @@
 """Durable, evaluated inter-agent handoffs. Scheduling remains sequential."""
 import json
 
+from .design_spec import other_design_jobs
 from .store import AGENTS, ROOT, STAGES, WORKFLOW, add_job, event, invalidate, require, uid, version
 
 TASK_TEMPLATES = json.loads((ROOT / "config/tasks.json").read_text())
@@ -125,7 +126,8 @@ def runnable_jobs(p):
     candidates = [j for j in p['jobs'] if j['status'] == 'queued' and
                   (j['stage'] == p['stage'] or
                    (p['stage'] == 'build' and j['stage'] == 'validate' and j.get('during_build')))
-                  and ready(p, j)]
+                  and ready(p, j) and (not j.get('technical_spec') or
+                  all(other['status']=='complete' for other in other_design_jobs(p, j)))]
     def priority(j):
         if j.get('subject'): return 0
         if j.get('during_build'): return 1

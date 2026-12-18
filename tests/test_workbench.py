@@ -19,6 +19,7 @@ from ade.service import Service
 from ade.tools import Broker, source_path, SCHEMAS
 from ade.checks import incremental_suite, UPSERT, validate, sql_fixture
 from ade.server import LocalServer
+from tests.design_fixture import SPEC
 
 def result(text='Test artifact',**extra):
     return dict(summary='Test summary',artifact=text,status='complete',evidence=[],questions=[],feedback_responses=[],**extra)
@@ -369,7 +370,8 @@ class ExtendedTests(Base):
                         extra['assignments']=[
                             dict(key='impact',agent='change-impact-agent',stage='design',task='Check impact',acceptance='Report'),
                             dict(key='final',agent='architect-agent',stage='design',task='Finalize design',acceptance='Design',depends_on=['impact'])]
-                return json.dumps(result('Scripted orchestration test, not real model evidence.',**extra)),[],{'role':'assistant','content':''},{}
+                body = SPEC if 'technical_spec' in context else 'Scripted orchestration test, not real model evidence.'
+                return json.dumps(result(body,**extra)),[],{'role':'assistant','content':''},{}
         stages=[]
         for _ in range(10):
             r=drive(self.s,self.pid,Fake()); p=self.s.get(self.pid)

@@ -2,6 +2,7 @@ import tempfile
 import unittest
 from ade.store import Store, AGENTS, WORKFLOW, add_job
 from ade.runtime import claim, completion, tool_call, packet
+from tests.design_fixture import SPEC
 
 
 class OrchestrationTests(unittest.TestCase):
@@ -73,7 +74,23 @@ class OrchestrationTests(unittest.TestCase):
         review=claim(self.s,self.pid); self.assertEqual(review['agent'],'architecture-review-agent')
         self.finish(review); self.evaluate()
         with self.assertRaises(ValueError): self.s.advance(self.pid)
+        with self.assertRaisesRegex(ValueError, 'Stage jobs are incomplete'):
+            self.s.approve(self.pid,'design','Accept revised architecture')
+        writer = claim(self.s,self.pid)
+        self.assertTrue(writer['technical_spec'])
+        self.finish(writer, body=SPEC)
+        self.evaluate()
         self.s.approve(self.pid,'design','Accept revised architecture')
+        self.s.artifact(self.pid, 'contract', 'Design', 'Settled revenue v2', 'architect-agent', 'design')
+        with self.assertRaisesRegex(ValueError, 'current technical specification'):
+            self.s.approve(self.pid,'design','Try the outdated specification')
+        revised_writer = claim(self.s,self.pid)
+        self.assertEqual(revised_writer['id'], writer['id'])
+        self.assertIn(('contract', 2), [(ref['artifact_id'], ref['version']) for ref in revised_writer['spec_sources']])
+        self.finish(revised_writer, body=SPEC)
+        self.evaluate()
+        decision = self.s.approve(self.pid,'design','Accept the revised specification')
+        self.assertEqual(decision['technical_spec'], {'artifact_id': writer['id'], 'version': 2})
         self.s.advance(self.pid)
         self.assertEqual(self.s.get(self.pid)['stage'],'task-plan')
 

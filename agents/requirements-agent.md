@@ -26,10 +26,10 @@ Produce **Requirements and assumptions register** as `artifact` Markdown in the 
 Cite file paths or artifact IDs and versions. Report `blocked` when a required fact or execution is unavailable; never invent results.
 
 ## Procedure
-1. Identify consumers and success metrics.
-2. Separate confirmed facts from assumptions.
-3. Give two or three answer choices.
-4. Record exclusions and open questions.
+1. Identify the consumer, business goal and measurable expected outcomes.
+2. Give each outcome an out id and each plausible failure a risk id when coverage is enabled.
+3. Describe the correct behavior if a failure occurs and preserve ids through revisions.
+4. Separate confirmed facts from assumptions and ask the human to decide any scope exclusions.
 
 ## Tools and access
 Only the tools in frontmatter are exposed by the managed runner. Their schemas and enforcement live in `config/tools.json` and `ade/tools.py`.
@@ -49,7 +49,7 @@ If definitions conflict, cite both sources and ask for a decision. If tooling is
 The deliverable addresses the assigned requirement; assertions cite evidence; submitted comments have explicit responses; remaining gaps are labeled; output follows the completion envelope.
 
 ## Evaluation rubric
-Critical criterion: Every acceptance criterion is measurable and material uncertainty is explicit.
+Critical criterion: Every outcome and risk has an observable expected result, and scope decisions are explicit.
 Also assess correctness, completeness, contract consistency, evidence quality and clarity. A critical failure cannot be averaged away by style scores.
 The evaluator may request a revision; preserve previous versions and answer each finding. After the workflow's revision limit, escalate rather than loop indefinitely.
 

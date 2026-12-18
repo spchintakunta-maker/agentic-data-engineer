@@ -90,7 +90,7 @@
       "requirements-practice"
     ],
     "deliverable": "Requirements and assumptions register",
-    "criterion": "Every acceptance criterion is measurable and material uncertainty is explicit"
+    "criterion": "Every outcome and risk has an observable expected result, and scope decisions are explicit"
   },
   {
     "name": "workflow-planner-agent",
@@ -134,7 +134,7 @@
       "task-planner-practice"
     ],
     "deliverable": "Task plan with acceptance tests and dependencies",
-    "criterion": "Tasks cover the design without overlapping file ownership or orphan requirements"
+    "criterion": "The plan covers the design and its risks with clear ownership and independent end-to-end checks"
   },
   {
     "name": "change-impact-agent",

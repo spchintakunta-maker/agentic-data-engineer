@@ -34,7 +34,7 @@ ADE_URL=&quot;$(python3 -c &#x27;import json, sys; print(json.loads(sys.stdin.re
 <table><thead><tr><th>Stop</th><th>What to check in Workflow</th></tr></thead><tbody>
 <tr><td>Waiting for your input</td><td>Answer the coordinator’s question about report columns.</td></tr>
 <tr><td>Waiting for your approval · Requirements</td><td>Check the coordinator’s latest intake artifact.</td></tr>
-<tr><td>Waiting for your approval · Design</td><td>Check the architect’s final design artifact.</td></tr>
+<tr><td>Technical specification ready for review</td><td>Open the technical specification and check the output contract.</td></tr>
 <tr><td>Waiting for your approval · Task plan</td><td>Check the builder and reviewer assignments.</td></tr>
 <tr><td>Validation evidence ready for your review</td><td>Check the SQL version and the actual rows from dbt.</td></tr>
 <tr><td>Waiting for your approval · Release</td><td>Check the pipeline guide and on-call note.</td></tr>
@@ -63,12 +63,12 @@ ADE_URL=&quot;$(python3 -c &#x27;import json, sys; print(json.loads(sys.stdin.re
 <p>Discovery and the architect prepare the design.</p>
 <div class="command"><pre><code>ade continue</code></pre>
 <button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
-<p><strong>Check your result.</strong> Read the design artifact. Each output row represents an order and contains its ID and amount.</p>
+<p><strong>Check your result.</strong> Open the technical specification. Each output row represents an order and contains its ID and amount.</p>
 </article>
 <article>
 <h3>7. Approve design</h3>
 <p>In <b>Workflow</b>, click <b>Approve design</b>, record why you accept the evidence, then click <b>Continue</b>. You can also use the terminal command below.</p>
-<aside class="review"><h4>Review the artifact</h4><p>Workflow → Design → Architecture spine and consistency review</p><blockquote>Load each batch once. Publish order_id and amount at one row per source order.</blockquote><p>Select the final contract under Work if two design artifacts have the same title. Check the grain and output columns.</p><p><b>Hold approval if</b> the design changes the grain or drops the amount column.</p></aside>
+<aside class="review"><h4>Review the artifact</h4><p>Workflow → Review technical specification</p><blockquote>The model publishes order_id and amount at order grain.</blockquote><p>In Interfaces and data contracts, check the row grain and output columns. Supporting artifacts links to the architect’s final design.</p><p><b>Hold approval if</b> the design changes the grain or drops the amount column.</p></aside>
 <div class="command"><pre><code>ade approve design &#x27;Use one reporting row per order with order_id and amount.&#x27;</code></pre>
 <button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
 </article>

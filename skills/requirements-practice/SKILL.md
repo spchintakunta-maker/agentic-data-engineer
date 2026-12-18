@@ -6,16 +6,16 @@ description: "Establish measurable scope and business acceptance criteria. Use w
 # Requirements and assumptions register
 
 ## Procedure
-1. Identify consumers and success metrics.
-2. Separate confirmed facts from assumptions.
-3. Give two or three answer choices.
-4. Record exclusions and open questions.
+1. Identify the consumer, business goal and measurable expected outcomes.
+2. Give each outcome an out id and each plausible failure a risk id when coverage is enabled.
+3. Describe the correct behavior if a failure occurs and preserve ids through revisions.
+4. Separate confirmed facts from assumptions and ask the human to decide any scope exclusions.
 
 ## Required evidence
 Record the input contract, inspected sources, expected behavior, observed behavior, and uncertainty. Separate executed checks from proposed checks.
 
 ## Acceptance
-Every acceptance criterion is measurable and material uncertainty is explicit.
+Every outcome and risk has an observable expected result, and scope decisions are explicit.
 
 ## Failure handling
 If evidence contradicts the contract, report the precise discrepancy. If evidence is absent, return blocked with a specific question or missing tool. Never rewrite the acceptance criteria to make the implementation pass.

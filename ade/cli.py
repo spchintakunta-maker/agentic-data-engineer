@@ -17,7 +17,7 @@ def launch_claude(executable, service, args):
         project = service.call({"action": "get", "project_id": args.project})
     else:
         service.source = service.source or repo_root(Path.cwd())
-        project = service.call({"action": "create", "goal": args.goal, "title": args.title})
+        project = service.call({"action": "create", "goal": args.goal, "title": args.title, "require_e2e": args.require_e2e})
 
     project_id = project["id"]
     command = [sys.executable, "-m", "ade", "--home", str(service.store.home)]
@@ -74,6 +74,9 @@ def main():
     derive.add_argument("project_id", help="Parent project ID")
     derive.add_argument("goal")
     derive.add_argument("--copy-artifacts", action="store_true")
+    for command in (start, create, claude, derive):
+        command.add_argument("--require-e2e", action="store_true", default=None if command is derive else False,
+                             help="Require a test plan and end-to-end evidence for outcomes and risks")
     approve = sub.add_parser("approve", help="Record your decision at a project gate")
     approve.add_argument("project_id", nargs="?")
     approve.add_argument("stage")
@@ -84,8 +87,8 @@ def main():
         sub.add_parser(name, help=help_text).add_argument("project_id", nargs="?")
     args=parser.parse_args()
     if args.command == "claude":
-        if args.project and args.title is not None:
-            parser.error("--title is for a new project. Rename an existing project in the dashboard.")
+        if args.project and (args.title is not None or args.require_e2e):
+            parser.error("--title and --require-e2e are for a new project. Use the dashboard for an existing project.")
         claude_executable = shutil.which("claude")
         if claude_executable is None:
             parser.error("Claude Code is required. Install it and make sure 'claude' is on your PATH.")
@@ -110,6 +113,8 @@ def main():
                 request = {"action": "derive", "project_id": parent["id"], "copy_artifacts": True}
             else:
                 request = {"action": "create"}
+            if args.require_e2e:
+                request["require_e2e"] = True
             project = service.call(dict(request, goal=args.goal, profile=args.profile))
             directory = checked_path(project["worktree"])
             print(f"Project: {project['goal']}\nFolder: {directory}", flush=True)
@@ -172,6 +177,8 @@ def main():
                     print("Ready for your approval:", result["stage"])
                 elif reason == "done":
                     print("Project complete.")
+                elif reason == "acceptance_coverage":
+                    print(*result["detail"], sep="\n")
                 else:
                     print("Stopped:", reason)
             elif args.command == "advance":

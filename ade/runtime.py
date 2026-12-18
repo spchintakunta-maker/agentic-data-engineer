@@ -7,6 +7,8 @@ import time
 import urllib.request
 import urllib.error
 from pathlib import Path
+
+from . import acceptance, design_spec
 from .store import AGENTS, ROOT, WORKFLOW, add_job, event, missing_validation, put_artifact, require, digest, version, uid, project_title
 from .trace import attempt_record, decisions
 from .validation_evidence import check_status
@@ -64,12 +66,15 @@ def claim(store,pid):
         require(p['status']=='active','Project is not active')
         require(not any(j['status']=='running' for j in p['jobs']),'A job is already running; pause and recover only if its worker has stopped')
         require(not any(q['answer'] is None for q in p['questions']),'Answer open questions first')
+        design_spec.prepare(p)
         candidates=runnable_jobs(p)
         j=next(iter(candidates),None)
         require(j,'No queued job in this stage; inspect failures or approve and advance')
         require(j['attempts']<WORKFLOW['max_attempts'],'Revision limit reached; human intervention required')
         j.pop('handoff_requests',None) # revisions cannot dispatch rejected requests
         j.update(status='running',lease=secrets.token_urlsafe(24),started_at=time.time(),input_epoch=p['epoch'],attempts=j['attempts']+1,tool_calls=0)
+        if j.get('technical_spec'):
+            j['spec_sources'] = design_spec.sources(p)
         j['attempt_id'] = uid()
         p.setdefault('attempts', {})[j['attempt_id']] = {
             'id': j['attempt_id'], 'job_id': j['id'], 'agent': j['agent'], 'stage': j['stage'],
@@ -111,7 +116,8 @@ def packet(store,pid,job,source=None,metadata=None):
             instruction += (' Plan the work your role owns using optional assignments in your completion. '
                             'The profile is a suggestion. Delegate through leads. During requirements involve the workflow planner '
                             'through development; plan change-impact before final design, task planning after design approval, '
-                            'independent reviews after builds, and validation before release. Units of work and review must have explicit dependencies. '
+                            'independent reviews after builds, and validation before release. ADE assigns the final technical specification for the design gate. '
+                            'Units of work and review must have explicit dependencies. '
                             'Submit assignments only for new work. They are published when the assignment is accepted.')
         if job['agent'].endswith('-review-agent') and job['agent'].replace('-review-agent','-builder-agent') in AGENTS:
             extra_contract['request_changes'] = {"job_id":"matching builder job","version":"integer","reason":"actionable finding"}
@@ -159,6 +165,36 @@ def packet(store,pid,job,source=None,metadata=None):
             context['required_validation'] = required
             instruction += (' Put missing or stale required checks first in the report. '
                             'Human-recorded external evidence and ADE tool results have different provenance.')
+    coverage_fields = acceptance.contract_fields(p, job)
+    if p.get('acceptance') and (coverage_fields or job.get('technical_spec') or job['agent'] in (
+        'coordinator-agent', 'architect-agent', 'validation-design-agent', 'development-lead-agent',
+        'testing-lead-agent', 'artifact-writer-agent', 'traceability-agent'
+    ) or role['parent'] == 'testing-lead-agent'):
+        context['end_to_end_coverage'] = acceptance.agent_context(p)
+        instruction += (
+            ' Use the coverage IDs in your deliverable and preserve stated scope. The human decides exclusions. '
+            'The coordinator must assign the requirements agent and the development lead must assign a task planner. '
+            'The testing lead owns follow-up. Assign planned specialists where listed, use the versioned handoff '
+            'for defects, and rerun affected scenarios after a fix. '
+            'Use an independent expected result and replay each applicable failure through its consumer-visible outcome. '
+            'Give the human the observed JSON by scenario and ID, run reference, environment, and exact input versions '
+            'to record in Evaluations. A model report or a bundled fixture alone does not pass the coverage gate.'
+        )
+        if job.get('coverage_revision'):
+            context['coverage_revision_reason'] = job['coverage_revision']
+        if 'coverage_scenarios' in coverage_fields:
+            context['coverage_owners'] = [name for name, definition in AGENTS.items()
+                                          if name == 'testing-lead-agent' or definition['parent'] == 'testing-lead-agent']
+        if coverage_fields:
+            extra_contract.update(coverage_fields)
+            instruction += ' Include the coverage fields from the completion contract when completing this assignment.'
+    approved_spec = p['approvals'].get('design')
+    if approved_spec and not approved_spec['stale'] and approved_spec.get('technical_spec') and job['stage'] != 'design':
+        context['approved_technical_spec'] = approved_spec['technical_spec']
+    if job.get('technical_spec'):
+        context['technical_spec'] = {'headings': design_spec.SECTIONS, 'sources': job['spec_sources']}
+        instruction += (' ' + design_spec.GUIDANCE +
+                        ' Read the pinned source artifacts with read_artifact. Use the supplied headings verbatim.')
     if job.get('subject'):
         subject=next(j for j in p['jobs'] if j['id']==job['subject'])
         require(not job.get('subject_attempt') or subject.get('attempt_id') == job['subject_attempt'],
@@ -168,6 +204,13 @@ def packet(store,pid,job,source=None,metadata=None):
             'attempt':attempt_record(p, job['subject_attempt']) if job.get('subject_attempt') else None,
             'tool_evidence':[e for e in p['events'] if e['type'] in ('tool_result','tool_failed') and
                              job.get('subject_attempt') and e.get('attempt_id') == job['subject_attempt']]}
+        if subject.get('technical_spec'):
+            context['evaluation_subject']['criterion'] = (
+                'The specification is complete, consistent with its cited design sources, and usable to implement and '
+                'verify the change. Flag vague or repetitive prose, unsupported claims, missing contracts or failure '
+                'behavior, and planned checks presented as executed.'
+            )
+            context['evaluation_subject']['spec_sources'] = subject['spec_sources']
     # A revision receives prior evaluator findings.
     context['prior_evaluations']=[j.get('completion') for j in p['jobs'] if j.get('subject')==job['id'] and j.get('completion')]
     return {'protocol_version':1,'project_id':pid,'job_id':job['id'],'lease':job['lease'],'agent':job['agent'],
@@ -224,6 +267,7 @@ def completion(store,pid,jid,lease,result):
             result={**result,'project_title':project_title(p['goal'],result['project_title'])}
         if j['agent']=='evaluation-agent':
             require(result.get('verdict') in ('pass','revise','blocked') and isinstance(result.get('findings'),list),'Evaluator needs verdict and findings')
+        acceptance.normalize_completion(p, j, result)
         if result.get('assignments') or result.get('request_changes'):
             require(p.get('scheduling') == 'agent_assigned', 'Replan this legacy project before assigning work')
             if result.get('assignments'):
@@ -245,14 +289,22 @@ def completion(store,pid,jid,lease,result):
         if result['status']=='complete': require(set(comments)<=set(r['comment_id'] for r in responses),'Every assigned comment requires a response')
         for q in result['questions']:
             require(isinstance(q,dict) and set(q) <= {'text','options','recommended'} and q.get('text') and isinstance(q.get('options'),list) and 2<=len(q['options'])<=3 and q.get('recommended') in q['options'],'Questions require 2–3 options and a recommended option')
+        waiting_for_answer = any(q.get('job_id') == jid and q['answer'] is None for q in p['questions'])
+        body = result['artifact']
+        if j.get('technical_spec') and result['status'] == 'complete' and not (waiting_for_answer or result['questions']):
+            require(j['spec_sources'] == design_spec.sources(p), 'Design sources changed. Rerun the technical specification.')
+            body = design_spec.artifact_body(body, j['spec_sources'])
         aid=j.get('artifact') or j['id']
-        a=put_artifact(p,aid,AGENTS[j['agent']]['deliverable'],result['artifact'],j['agent'],j['stage'],attempt_id=j.get('attempt_id'))
+        title = design_spec.TITLE if j.get('technical_spec') else AGENTS[j['agent']]['deliverable']
+        a=put_artifact(p,aid,title,body,j['agent'],j['stage'],attempt_id=j.get('attempt_id'))
+        if j.get('technical_spec'):
+            a['technical_spec'] = True
+            a['versions'][-1]['spec_sources'] = j['spec_sources']
         j.update(artifact=aid,artifact_version=a['versions'][-1]['version'],completion=result,finished_at=time.time(),lease=None)
         for r in responses:
             comments[r['comment_id']].update(status='addressed',response=r['response'],evidence=r['evidence'],revision=a['versions'][-1]['version'])
         for q in result['questions']:
             p['questions'].append({'id':secrets.token_hex(8),'owner':j['agent'],'job_id':jid,'attempt_id':j.get('attempt_id'),'answer':None,'at':time.time(),**q})
-        waiting_for_answer = any(q.get('job_id') == jid and q['answer'] is None for q in p['questions'])
         if result['status']=='blocked' or waiting_for_answer or result['questions']:
             j['status']='blocked'
         elif j['agent']=='evaluation-agent':
@@ -270,11 +322,13 @@ def completion(store,pid,jid,lease,result):
                     evaluated['status'] = verdict
                 subject['status']='complete' if verdict=='pass' else ('queued' if verdict=='revise' and subject['attempts']<WORKFLOW['max_attempts'] else 'blocked')
                 if verdict=='pass':
+                    acceptance.accepted(p, subject)
                     dispatch_work(p,subject)
                     dispatch(p,subject)
                     accept_project_title(p,subject)
         elif p.get('evaluation_policy') == 'on_request' and not result.get('request_evaluation'):
             j['status'] = 'complete'
+            acceptance.accepted(p, j)
             dispatch_work(p, j)
             dispatch(p, j)
             accept_project_title(p,j)
@@ -286,6 +340,7 @@ def completion(store,pid,jid,lease,result):
             trace.update(status=j['status'], artifact_id=aid, version=j['artifact_version'],
                          summary=result['summary'], decisions=choices, finished_at=j['finished_at'])
         event(p,'job_finished',attempt_id=j.get('attempt_id'),job=jid,agent=j['agent'],status=j['status'],artifact=aid,version=a['versions'][-1]['version'],completion=result)
+        design_spec.prepare(p)
     return j
 
 def managed_config():
@@ -356,10 +411,13 @@ def drive(store,pid,provider=None,source=None,metadata=None,max_jobs=60):
         elif any(a['status']=='proposed' for a in p['proposals']): reason='agent_proposal'
         elif any(j['status'] in ('failed','blocked','running') for j in p['jobs'] if j['stage']==p['stage'] or (p['stage']=='build' and j.get('during_build'))): reason='job_needs_attention'
         if reason: return {'status':'waiting','reason':reason,'jobs':ran}
-        if runnable_jobs(p):
+        if runnable_jobs(p) or design_spec.needs_job(p):
             j=run_next(store,pid,provider,source,metadata); ran.append(j['id']); continue
         if any(j['status']=='queued' for j in p['jobs'] if j['stage']==p['stage']):
             return {'status':'waiting','reason':'handoff_dependencies','jobs':ran}
+        gaps = acceptance.blockers(p, p['stage'])
+        if gaps:
+            return {'status':'waiting','reason':'acceptance_coverage','stage':p['stage'],'detail':gaps,'jobs':ran}
         if p['stage']=='validate' and (missing_validation(p) or any(
                 check['status']!='passed' for check in check_status(p))):
             return {'status':'waiting','reason':'validation_evidence','jobs':ran}

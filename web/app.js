@@ -246,6 +246,7 @@ function benchmarkPage(area,benchmark){
 }
 
 function projectEvaluations(area){
+  acceptanceMatrix(area);
   requiredValidation(area);
   const attempts=current.attempts || {};
   const starts=new Map(current.events.filter(event=>event.type==='job_started').map(event=>[event.attempt_id,event]));
@@ -312,6 +313,125 @@ function projectEvaluations(area){
   }
   if(!count)area.append(el('p','No validation outcomes or executable checks recorded for this project.'));
   area.append(benchmark);
+}
+function acceptanceMatrix(area){
+  const project=current, coverage=project.end_to_end_coverage;
+  const section=el('section');
+  section.append(el('h3','End-to-end coverage'));
+  area.append(section);
+  if(!coverage){
+    section.append(el('p','Track how each expected outcome and risk is tested across the full workflow.'));
+    if(project.stage==='requirements' && project.status==='active'){
+      section.append(button('Require end-to-end coverage',async()=>{
+        await api('enable_acceptance',{project_id:project.id});await refresh();
+      }));
+    }
+    return;
+  }
+  const links=el('div',undefined,'toolbar');
+  for(const [ref,label] of [[coverage.requirements,'Open requirements'],[coverage.plan,'Open task plan']]){
+    if(ref && project.artifacts[ref.artifact_id]){
+      links.append(artifactLink(project.artifacts[ref.artifact_id],ref.version,label+' v'+ref.version));
+    }
+  }
+  if(project.status==='active'){
+    links.append(button('Reopen requirements',async()=>{
+      const reason=await askText('What outcome or risk needs another look?');
+      if(reason){await api('revise_acceptance',{project_id:project.id,reason});await refresh();}
+    }));
+  }
+  section.append(links);
+  if(!coverage.requirements_ready) section.append(el('p','Waiting for the requirements agent to record the current outcomes and risks.'));
+  else if(!coverage.plan_ready) section.append(el('p','Waiting for the task planner to map the current requirements and design to tests.'));
+  if(!coverage.items.length)return;
+
+  const statuses={waiting_for_files:'Waiting for published files',not_run:'Awaiting evidence',stale:'Evidence or plan is out of date'};
+  const statusLabel=row=>statuses[row.status] || row.status;
+  const ids=new Map(coverage.scenarios.map(row=>[row.id,row]));
+  const table=el('table'), header=el('tr'), head=el('thead'), body=el('tbody'), scroll=el('div',undefined,'coverage-table');
+  for(const title of ['Outcome or risk','Expected behavior','End-to-end tests','Scope'])header.append(el('th',title));
+  head.append(header);table.append(head,body);scroll.append(table);section.append(scroll);
+  const scopeOpen=project.status==='active' && ['requirements','discover','design','task-plan'].includes(project.stage);
+  for(const item of coverage.items){
+    const row=el('tr'), label=el('th',item.id+' · '+item.description), tests=el('td'), scope=el('td');
+    label.scope='row';
+    row.append(label,el('td',item.expected),tests,scope);
+    const scenarios=item.scenarios;
+    if(item.exclusion)scope.append(el('p',item.exclusion.reason));
+    else if(!scenarios.length)tests.append(el('span','No test planned'));
+    for(const id of scenarios){
+      const scenario=ids.get(id);
+      const assertion=scenario.evidence?.checks.find(check=>check.item===item.id);
+      const result=scenario.status!=='stale' && assertion?(assertion.passed?'Passed':'Failed'):statusLabel(scenario);
+      tests.append(button(id+' · '+result,()=>{
+        const target=$('coverage-'+id);target.open=true;target.scrollIntoView({block:'nearest'});
+      }));
+    }
+    if(scopeOpen){
+      scope.append(button(item.exclusion?'Restore to scope':'Exclude',async()=>{
+        const excluded=!item.exclusion;
+        const reason=await askText(excluded?'Why is '+item.id+' outside the project scope?':'Why is '+item.id+' back in scope?');
+        if(reason){await api('acceptance_disposition',{project_id:project.id,item_id:item.id,reason,excluded});await refresh();}
+      }));
+    }else if(!item.exclusion)scope.append(el('span','In scope'));
+    body.append(row);
+  }
+  const plan=project.approvals['task-plan'];
+  const readyForEvidence=coverage.plan_ready && plan && !plan.stale &&
+    ['build','validate','release','retro'].includes(project.stage) && ['active','paused'].includes(project.status);
+  for(const scenario of coverage.scenarios){
+    const details=el('details',undefined,'evaluation-case');details.id='coverage-'+scenario.id;
+    const title=el('summary',scenario.id+' · '+agentName(scenario.owner)+' · '+scenario.trigger);
+    title.append(evaluationResult(statusLabel(scenario)));details.append(title);
+    details.append(el('p','Starting state · '+scenario.initial_state),el('p','Verifier · '+scenario.verifier),
+      el('p','Environment · '+scenario.environment));
+    if(!scenario.evidence?.checks.length || scenario.status==='stale'){
+      details.append(el('p','Expected observations'),el('pre',JSON.stringify(scenario.expected,null,2)));
+    }
+    const published=new Map(scenario.inputs.map(input=>[input.path,input]));
+    for(const path of scenario.paths){
+      const input=published.get(path);
+      details.append(input?artifactLink(project.artifacts[input.artifact_id],input.version,path+' · v'+input.version):
+        el('span',path+' · awaiting publication'),el('br'));
+    }
+    const proof=scenario.evidence;
+    if(proof){
+      details.append(el('p',(scenario.status==='stale'?'Earlier result · ':'Recorded result · ')+proof.status+' · '+proof.environment));
+      if(/^https:\/\/[^\s]+$/i.test(proof.reference)){
+        const link=el('a','Open execution evidence');link.href=proof.reference;details.append(link);
+      }else details.append(el('p',proof.reference,'muted'));
+      if(proof.blocked_reason)details.append(el('p',proof.blocked_reason));
+      for(const check of proof.checks){
+        const comparison=el('div',undefined,'card');
+        comparison.append(el('h3',check.item),evaluationResult(check.passed?'passed':'failed'),
+          el('p','Expected'),el('pre',JSON.stringify(check.expected,null,2)),
+          el('p','Observed'),el('pre',JSON.stringify(check.actual,null,2)));
+        details.append(comparison);
+      }
+    }
+    if(readyForEvidence && scenario.inputs.length===scenario.paths.length){
+      const entry=el('details');entry.append(el('summary','Record an external test run'));
+      const environment=el('input'),reference=el('input'),observations=el('textarea'),blocked=el('textarea');
+      environment.placeholder=scenario.environment;
+      observations.placeholder=JSON.stringify(Object.fromEntries(Object.keys(scenario.expected).map(id=>[id,null])),null,2);
+      entry.append(field('Execution environment',environment),field('Execution report URL or run reference',reference),
+        field('Observed values by ID (JSON)',observations),field('Reason if execution was blocked',blocked),
+        button('Save evidence',async()=>{
+          const reason=blocked.value.trim();
+          if(reason && observations.value.trim())throw Error('Provide observations or a blocked reason for this run.');
+          let actual;
+          if(!reason){
+            try{actual=JSON.parse(observations.value);}catch{throw Error('Enter a JSON object with an observed value for each ID.');}
+          }
+          await api('record_acceptance',{project_id:project.id,scenario_id:scenario.id,scope:scenario.scope,inputs:scenario.inputs,
+            environment:environment.value.trim(),reference:reference.value,observations:actual,blocked_reason:reason || undefined});
+          await refresh();
+          $('coverage-'+scenario.id)?.setAttribute('open','');
+        },'primary'));
+      details.append(entry);
+    }
+    section.append(details);
+  }
 }
 function requiredValidation(area){
   const project=current;
@@ -502,8 +622,15 @@ function workflowControls(area, config){
     if(lastRequest?.type==='execution_request_failed'){
       box.insertBefore(el('p',lastRequest.error,'run-error'),actions);
     }
+  }else if(p.stage==='design' && p.technical_spec_pending){
+    status.textContent='Technical specification ready to draft';
+    actions.append(button('Draft technical specification',()=>run('run'),'primary'));
   }else if(jobs.some(j=>j.status!=='complete'))status.textContent='Waiting for task dependencies';
-  else if((p.stage==='validate' && p.missing_validation?.length) ||
+  else if(p.coverage_blockers?.length){
+    status.textContent='End-to-end coverage needs attention';
+    for(const gap of p.coverage_blockers)box.append(el('p',gap));
+    actions.append(button('Open coverage',()=>{tab='Evaluations';render();}));
+  }else if((p.stage==='validate' && p.missing_validation?.length) ||
           (['validate','release'].includes(p.stage) && p.validation_requirements?.some(check=>check.status!=='passed'))){
     status.textContent='Waiting for passing test evidence';
     const missing=(p.missing_validation || []).map(id=>p.artifacts[id]?.title || id);
@@ -515,6 +642,12 @@ function workflowControls(area, config){
   }else if(pendingGate){
     canApprove=true;
     status.textContent=p.stage==='validate'?'Validation evidence ready for your review':'Waiting for your approval · '+stageName(p.stage);
+    const spec=p.stage==='design'?p.technical_spec:null;
+    if(spec){
+      const artifact=p.artifacts[spec.artifact_id];
+      status.textContent='Technical specification ready for review';
+      box.insertBefore(artifactLink(artifact,spec.version,'Review technical specification · v'+spec.version),actions);
+    }
     actions.append(button('Approve '+stageName(p.stage).toLowerCase(),async()=>{
       const quote=await askText('Record your approval for '+stageName(p.stage));
       if(quote){
@@ -523,8 +656,10 @@ function workflowControls(area, config){
         $('notice').textContent=stageName(p.stage)+' approved.';
       }
     },'primary'));
-    const links=approvalEvidence(p);
-    if(links.childElementCount)box.insertBefore(links,actions);
+    if(!spec){
+      const links=approvalEvidence(p);
+      if(links.childElementCount)box.insertBefore(links,actions);
+    }
   }else if(!nextStage && p.lessons.some(l=>l.status==='proposed')){
     status.textContent='Waiting for lesson decisions';
     actions.append(button('Review lessons',()=>{location.hash='lessons';}));
@@ -824,6 +959,18 @@ area.append(button('Download this version',()=>{
   const name=dot>0?file.slice(0,dot)+'-v'+v.version+file.slice(dot):file+'-v'+v.version;
   downloadFile(new Blob([v.body],{type:'application/octet-stream'}),name);
 }));
+if(v.spec_sources?.length){
+  const sources=el('details'), list=el('ul');
+  sources.append(el('summary','Supporting artifacts · '+v.spec_sources.length));
+  for(const ref of v.spec_sources){
+    const source=current.artifacts[ref.artifact_id];
+    if(source){
+      const item=el('li');
+      item.append(artifactLink(source,ref.version,ref.title+' · v'+ref.version));list.append(item);
+    }
+  }
+  sources.append(list);area.append(sources);
+}
 if(v.version>1){const details=el('details');details.append(el('summary','Compare with previous version'),el('pre',simpleDiff(a.versions[v.version-2].body,v.body)));area.append(details);}
 const pre=el('pre',v.body);pre.id='artifact-body';pre.tabIndex=0;pre.setAttribute('aria-label',v.version===latest.version?'Artifact text. Select text to comment.':'Historical artifact text.');const capture=()=>{const s=window.getSelection();if(!s||!s.rangeCount||s.isCollapsed)return;const r=s.getRangeAt(0);if(!pre.contains(r.commonAncestorContainer))return;const before=document.createRange();before.selectNodeContents(pre);before.setEnd(r.startContainer,r.startOffset);const start=Array.from(before.toString()).length;const quote=r.toString();selection={start,end:start+Array.from(quote).length,quote};$('selection-label').textContent='Selected: '+quote.slice(0,160);};if(v.version===latest.version){pre.onmouseup=capture;pre.onkeyup=capture;}area.append(pre);
 const pane=el('div',undefined,'review-pane');pane.append(el('h3','Review in chunks'));const label=el('p','Select a passage above, then add a comment.','muted');label.id='selection-label';pane.append(label);const text=el('textarea');text.placeholder='What should change, or what needs clarification?';const draftKey='ade-draft-'+current.id+'-'+a.id+'-'+v.version;text.value=sessionStorage.getItem(draftKey)||'';text.oninput=()=>sessionStorage.setItem(draftKey,text.value);pane.append(text);
@@ -964,7 +1111,7 @@ function activity(feed){
     feed.prepend(row);
   }
 }
-$('new').onclick=async()=>{try{const goal=await askText('What would you like to accomplish?');if(goal){const p=await api('create',{goal});await list();await openProject(p.id);}}catch(e){showError(e);}};
+$('new').onclick=async()=>{try{const goal=await askText('What would you like to accomplish?');if(goal){const p=await api('create',{goal,require_e2e:true});await list();await openProject(p.id);}}catch(e){showError(e);}};
 async function start(){
   if(location.hash && location.hash !== '#projects')list().catch(showError);
   await route();

@@ -25,7 +25,7 @@ uv run --locked ade claude "Explain how the daily orders model gets its input"
 
 ADE creates the project and opens Claude Code with the project already selected. Reload the dashboard to see it in **Projects**, then open it to answer questions, review artifacts, and approve stages. The project ID appears under its title. [Start or reopen a project with Claude Code](HARNESSES.md#use-claude-code-with-a-dashboard-project).
 
-To run jobs directly from the dashboard, choose **New project** and [configure a model](HARNESSES.md). For a credential-free run with real SQL, use the scripted workshop. The [project walkthrough](WALKTHROUGH.md) shows how to review artifacts and export results.
+To run jobs directly from the dashboard, choose **New project** and [configure a model](HARNESSES.md). For a credential-free run with real SQL, use the scripted workshop. The [project walkthrough](WALKTHROUGH.md) shows how to review artifacts and export results. Dashboard projects track [end-to-end coverage](ORCHESTRATION.md#follow-outcomes-and-risks-from-requirements-to-release) through release. Add `--require-e2e` to enable it when creating a project from the CLI.
 
 ## Troubleshooting
 

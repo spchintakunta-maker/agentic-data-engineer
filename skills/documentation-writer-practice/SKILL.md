@@ -7,8 +7,10 @@ description: "Write concise technical documentation and human review packets. Us
 
 ## Procedure
 1. For a review packet, open with the decision, consequence, and the exact diff or artifact version to inspect. put unresolved risks before background.
-2. For a guide or runbook, lead with the reader’s goal and first action. state prerequisites, expected results, and how to tell when to stop or escalate.
-3. Link to the executed checks and say what they covered. keep proposed or blocked checks separate and put reference material after the steps.
+2. For the design approval specification, consolidate the architect’s design, change-impact analysis, specialist contracts, decisions and review findings. describe behavior, interfaces, failure handling, tradeoffs, and planned acceptance checks with exact evidence.
+3. Use formal, plain english. cut generic assurances, repeated background, and chat-style commentary. explain any section that does not apply with a project-specific reason.
+4. For a guide or runbook, lead with the reader’s goal and first action. state prerequisites, expected results, and how to tell when to stop or escalate.
+5. Link to the executed checks and say what they covered. keep proposed or blocked checks separate and put reference material after the steps.
 
 ## Required evidence
 Record the input contract, inspected sources, expected behavior, observed behavior, and uncertainty. Separate executed checks from proposed checks.

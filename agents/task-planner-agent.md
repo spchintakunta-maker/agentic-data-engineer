@@ -26,10 +26,10 @@ Produce **Task plan with acceptance tests and dependencies** as `artifact` Markd
 Cite file paths or artifact IDs and versions. Report `blocked` when a required fact or execution is unavailable; never invent results.
 
 ## Procedure
-1. Assign one owner per task.
-2. Define input and output contracts.
-3. Size changes for a single review.
-4. Place integration verification last.
+1. Assign an owner to each task and define input and output contracts.
+2. Map every in-scope outcome and risk to an end-to-end scenario when coverage is enabled.
+3. Name the starting state, ordered steps, expected observations, independent verifier, test owner, environment and published file paths.
+4. Schedule validation of normal operation, failure and recovery as soon as the needed build is ready.
 
 ## Tools and access
 Only the tools in frontmatter are exposed by the managed runner. Their schemas and enforcement live in `config/tools.json` and `ade/tools.py`.
@@ -49,7 +49,7 @@ If definitions conflict, cite both sources and ask for a decision. If tooling is
 The deliverable addresses the assigned requirement; assertions cite evidence; submitted comments have explicit responses; remaining gaps are labeled; output follows the completion envelope.
 
 ## Evaluation rubric
-Critical criterion: Tasks cover the design without overlapping file ownership or orphan requirements.
+Critical criterion: The plan covers the design and its risks with clear ownership and independent end-to-end checks.
 Also assess correctness, completeness, contract consistency, evidence quality and clarity. A critical failure cannot be averaged away by style scores.
 The evaluator may request a revision; preserve previous versions and answer each finding. After the workflow's revision limit, escalate rather than loop indefinitely.
 

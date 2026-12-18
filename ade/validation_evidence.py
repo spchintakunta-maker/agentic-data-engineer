@@ -19,15 +19,19 @@ def check_text(value, label, limit):
     return value.strip()
 
 
-def add_requirement(store, pid, kind, paths, scenario, expected, environment):
-    require(isinstance(kind, str) and kind in CHECK_KINDS, 'Unknown check type')
+def check_paths(paths):
     require(isinstance(paths, list) and 1 <= len(paths) <= 20, 'Supply 1–20 workspace paths')
     paths = [check_text(path, 'a workspace path', 300) for path in paths]
     require(len(set(paths)) == len(paths) and all(
         not PurePosixPath(path).is_absolute() and '..' not in PurePosixPath(path).parts
         and PurePosixPath(path).as_posix() == path and path != '.'
         for path in paths), 'Use distinct relative workspace paths')
-    requirement = {'id': uid(), 'kind': kind, 'paths': paths,
+    return paths
+
+
+def add_requirement(store, pid, kind, paths, scenario, expected, environment):
+    require(isinstance(kind, str) and kind in CHECK_KINDS, 'Unknown check type')
+    requirement = {'id': uid(), 'kind': kind, 'paths': check_paths(paths),
                    'scenario': check_text(scenario, 'a scenario', 1000),
                    'expected': check_text(expected, 'the expected behavior', 2000),
                    'environment': check_text(environment, 'the required environment', 120)}

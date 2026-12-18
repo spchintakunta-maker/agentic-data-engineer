@@ -121,3 +121,7 @@ button[aria-busy=true]{cursor:progress}
   #projects{display:flex;overflow-x:auto;gap:.5rem}
   #projects .project{min-width:12rem}
 }
+
+.coverage-table{overflow-x:auto}
+.coverage-table td,.coverage-table th{overflow-wrap:anywhere}
+.coverage-table td p{margin-top:0}

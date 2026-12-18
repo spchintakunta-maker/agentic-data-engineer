@@ -51,12 +51,12 @@
     "goal": "Establish measurable scope and business acceptance criteria",
     "deliverable": "Requirements and assumptions register",
     "procedure": [
-      "Identify consumers and success metrics",
-      "separate confirmed facts from assumptions",
-      "give two or three answer choices",
-      "record exclusions and open questions"
+      "identify the consumer, business goal and measurable expected outcomes",
+      "give each outcome an OUT ID and each plausible failure a RISK ID when coverage is enabled",
+      "describe the correct behavior if a failure occurs and preserve IDs through revisions",
+      "separate confirmed facts from assumptions and ask the human to decide any scope exclusions"
     ],
-    "criterion": "Every acceptance criterion is measurable and material uncertainty is explicit"
+    "criterion": "Every outcome and risk has an observable expected result, and scope decisions are explicit"
   },
   {
     "name": "workflow-planner",
@@ -77,12 +77,12 @@
     "goal": "Break an accepted design into reviewable implementation tasks",
     "deliverable": "Task plan with acceptance tests and dependencies",
     "procedure": [
-      "Assign one owner per task",
-      "define input and output contracts",
-      "size changes for a single review",
-      "place integration verification last"
+      "assign an owner to each task and define input and output contracts",
+      "map every in-scope outcome and risk to an end-to-end scenario when coverage is enabled",
+      "name the starting state, ordered steps, expected observations, independent verifier, test owner, environment and published file paths",
+      "schedule validation of normal operation, failure and recovery as soon as the needed build is ready"
     ],
-    "criterion": "Tasks cover the design without overlapping file ownership or orphan requirements"
+    "criterion": "The plan covers the design and its risks with clear ownership and independent end-to-end checks"
   },
   {
     "name": "change-impact",
@@ -301,7 +301,7 @@
       "for stateful work, name the applicable transitions and replay them across runs using the same state, including a gated first run followed by a passing run when applicable",
       "for consumed outputs, define what a separate reader should see before publication, between writes, after partial failure, and after recovery",
       "compare each terminal state record with the actual published result, including failures of the recorder itself",
-      "name where the exact write path can run and ask the developer to register required scenarios in Evaluations before implementation"
+      "name where the exact write path can run and give the task planner the failure sequences, independent expected results and prerequisites"
     ],
     "criterion": "The validation oracle does not simply duplicate the implementation"
   },
@@ -641,7 +641,7 @@
       "Open with a short review summary that states the outcome, why it matters, and what the developer should decide next. If no decision is needed, say what has been established",
       "Immediately list the evidence that could change that decision. Cite the exact artifact ID and version, or file path and recorded attempt. For each decisive check, state expected and observed results and what ran",
       "Surface blockers, failed checks, and unresolved questions before background. Explain the consequence and name the next action or owner when known. Label checks as executed, proposed, or blocked",
-      "Move supporting context, reproduction steps, and decision history below the review summary. Name the affected table, job, or file. Use short sentences and familiar words",
+      "Move supporting context, reproduction steps, and decision history below the review summary. Name the affected table, job, or file. Use short sentences and familiar words. Cut generic assurances, filler, and repeated claims",
       "Use attempt records to connect questions, supplied answers, decisions, output versions, and evaluator findings. Quote human decisions exactly and identify what was approved"
     ],
     "criterion": "The opening states the outcome and next decision, puts any blocker before background, and points to exact evidence for each consequential claim"
@@ -653,6 +653,8 @@
     "deliverable": "Review packet and documentation",
     "procedure": [
       "For a review packet, open with the decision, consequence, and the exact diff or artifact version to inspect. Put unresolved risks before background",
+      "For the design approval specification, consolidate the architect’s design, change-impact analysis, specialist contracts, decisions and review findings. Describe behavior, interfaces, failure handling, tradeoffs, and planned acceptance checks with exact evidence",
+      "Use formal, plain English. Cut generic assurances, repeated background, and chat-style commentary. Explain any section that does not apply with a project-specific reason",
       "For a guide or runbook, lead with the reader’s goal and first action. State prerequisites, expected results, and how to tell when to stop or escalate",
       "Link to the executed checks and say what they covered. Keep proposed or blocked checks separate and put reference material after the steps"
     ],

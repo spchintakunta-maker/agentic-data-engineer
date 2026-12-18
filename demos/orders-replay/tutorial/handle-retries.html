@@ -29,12 +29,12 @@
 <p>This runs discovery and design. The code discovery agent inspects the batch filter, the change-impact agent identifies the revenue impact, and the architect records the contract. ADE pauses at design for you to review it.</p>
 <div class="command"><pre><code>ade continue</code></pre>
 <button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
-<p><strong>Check your result.</strong> At design, read the change-impact and architect artifacts. The consumer sums order revenue and the model uses order_id as its key.</p>
+<p><strong>Check your result.</strong> At Design, read the technical specification and use Supporting artifacts to inspect the change-impact report. The consumer sums order revenue and the model uses order_id as its key.</p>
 </article>
 <article>
 <h3>5. Approve design</h3>
 <p>This records your approval of the order key and the before-and-after checks. The next <code>ade continue</code> lets the development lead and planner assign the work.</p>
-<aside class="review"><h4>Review the artifact</h4><p>Workflow → Design → Architecture spine and consistency review</p><blockquote>Use one row per order_id. Replace an existing order on retry and compare both snapshots.</blockquote><p>Follow the final contract under Work. If a retry simply appends order 1042 again, the proposed design will overcount revenue.</p><p><b>Hold approval if</b> the design would append another copy of an existing order on retry.</p></aside>
+<aside class="review"><h4>Review the artifact</h4><p>Workflow → Review technical specification</p><blockquote>Replace orders by order ID when a delivery repeats.</blockquote><p>Read the contract and replay plan in the technical specification. If a retry simply appends order 1042 again, the proposed design will overcount revenue.</p><p><b>Hold approval if</b> the design would append another copy of an existing order on retry.</p></aside>
 <div class="command"><pre><code>ade approve design &#x27;Use order_id as the key and compare rows and total revenue.&#x27;</code></pre>
 <button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
 </article>

@@ -38,4 +38,7 @@ class OrdersWorkshopIntakeTests(unittest.TestCase):
             project = store.get(project_id)
             designs = [job for job in project["jobs"] if job["agent"] == "architect-agent"]
             self.assertIn("order_id, amount, and batch", designs[-1]["completion"]["artifact"])
+            spec = next(artifact for artifact in project["artifacts"].values() if artifact.get("technical_spec"))
+            self.assertIn("order_id, amount, and batch", spec["versions"][-1]["body"])
+            self.assertIn("## Source artifacts", spec["versions"][-1]["body"])
             self.assertEqual(len(project["questions"]), 1)

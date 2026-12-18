@@ -2,6 +2,7 @@
 from pathlib import Path
 from shlex import join
 
+from . import acceptance, design_spec
 from .store import Store, AGENTS, WORKFLOW, missing_validation, add_job, event, require, uid, project_title
 from .orchestration import runnable_jobs
 from .runtime import claim, packet, completion, tool_call, run_next, drive
@@ -29,7 +30,7 @@ class Service:
                 'path':join([*command,'path',project['id']]) if project.get('worktree') else None,
             }
         if action=='profile_change': return s.change_profile(pid,x['profile'],x['reason'])
-        if action=='derive': return s.derive(pid,x['goal'],x.get('profile'),x.get('copy_artifacts',False))
+        if action=='derive': return s.derive(pid,x['goal'],x.get('profile'),x.get('copy_artifacts',False),x.get('require_e2e'))
         if action=='ask_standalone':
             from .runtime import Provider
             from .store import ROOT
@@ -40,8 +41,18 @@ class Service:
             require(not calls,'Standalone asks cannot use tools')
             return {'answer':text,'usage':usage,'persisted':False}
         if action=='create': return s.create(x['goal'],x.get('profile'),x.get('evaluation_policy','on_request'),
-                                             repo=repo_root(self.source),title=x.get('title'))
+                                             repo=repo_root(self.source),title=x.get('title'),
+                                             require_e2e=x.get('require_e2e',False))
         if action=='rename': return s.rename(pid,x['title'])
+        if action=='enable_acceptance':
+            return acceptance.enable(s,pid)
+        if action=='revise_acceptance':
+            return acceptance.revise(s,pid,x['reason'])
+        if action=='acceptance_disposition':
+            return acceptance.set_disposition(s,pid,x['item_id'],x['reason'],x['excluded'])
+        if action=='record_acceptance':
+            return acceptance.record(s,pid,x['scenario_id'],x['scope'],x['inputs'],x['environment'],
+                                     x.get('observations'),x['reference'],x.get('blocked_reason'))
         if action=='require_validation':
             return add_requirement(s,pid,x['kind'],x['paths'],x['scenario'],x['expected'],x['environment'])
         if action=='record_validation':
@@ -57,6 +68,10 @@ class Service:
             project['missing_validation'] = missing_validation(project)
             project['validation_requirements'] = check_status(project)
             project['validation_kinds'] = CHECK_KINDS
+            project['end_to_end_coverage'] = acceptance.coverage(project)
+            project['coverage_blockers'] = acceptance.blockers(project, project['stage'])
+            project['technical_spec'] = design_spec.current(project)
+            project['technical_spec_pending'] = design_spec.needs_job(project)
             return project
         if action=='attempt': return attempt_record(s.get(pid), x['attempt_id'])
         if action=='answer': return s.answer(pid,x['question_id'],x['answer'])

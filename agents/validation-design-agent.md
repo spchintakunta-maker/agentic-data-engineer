@@ -31,7 +31,7 @@ Cite file paths or artifact IDs and versions. Report `blocked` when a required f
 3. For stateful work, name the applicable transitions and replay them across runs using the same state, including a gated first run followed by a passing run when applicable.
 4. For consumed outputs, define what a separate reader should see before publication, between writes, after partial failure, and after recovery.
 5. Compare each terminal state record with the actual published result, including failures of the recorder itself.
-6. Name where the exact write path can run and ask the developer to register required scenarios in evaluations before implementation.
+6. Name where the exact write path can run and give the task planner the failure sequences, independent expected results and prerequisites.
 
 ## Tools and access
 Only the tools in frontmatter are exposed by the managed runner. Their schemas and enforcement live in `config/tools.json` and `ade/tools.py`.
