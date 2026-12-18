@@ -21,6 +21,8 @@ for role in json.loads((ROOT/'config/roles.json').read_text()):
         toolset += ['read_metadata']
     if parent == 'testing-lead' or name in ('sql-builder','testing-lead'):
         toolset += ['profile_fixture','validate_fixture','run_sql_fixture','run_incremental_suite']
+    if name in ('testing-lead','recovery-validation','incremental-validation'):
+        toolset.append('run_publication_suite')
     if name in ('coordinator','architect','testing-lead','discovery-lead','development-lead') or parent in ('discovery-lead','development-lead','architect','testing-lead'):
         toolset += ['request_handoff']
     if name in ('coordinator','architect','testing-lead','discovery-lead','development-lead','task-planner'):

@@ -47,6 +47,10 @@ The dashboard also creates a worktree when its configured source is a Git reposi
 
 If you launched with Claude Code, continue work in that session. To connect it to a project you already created, [open that project with Claude Code](HARNESSES.md#use-claude-code-with-a-dashboard-project). With a [managed model configured](HARNESSES.md), select **Workflow → Run until input needed** to run jobs until ADE needs your decision. **Run next task** runs one ready job. **Activity** shows which attempt produced each result.
 
+The **Terminal** tab gives you copyable commands with this project’s ID and workspace already filled in.
+
+Workflow shows the current task, its agent, and elapsed time while it runs. Select a stage to see its tasks and select an agent in the diagram to open its work or the exact attempt. On the **Agents** tab, **Project agents** shows who worked on your project and **Full catalog** also shows available specialists. Open a lead to see its reports and the tasks it delegated.
+
 In the same terminal, use the project ID to continue to the next decision.
 
 ```bash
@@ -62,16 +66,18 @@ ade continue "$PROJECT_ID"
 
 ## Review a decision
 
-1. In **Workflow**, select the relevant stage. Find the agent’s task and open its **Artifact v1** or **Artifact v2** button. The artifact opens at the version produced by that attempt.
+1. In **Artifacts**, search by title, file, or agent and filter by stage. To see the exact version a task produced, select its stage in **Workflow** and open the artifact from the task card.
 2. Read the evidence before approving. For a retry fix, check the actual rows and amounts before and after the retry, then verify the passing report names the SQL version you intend to release.
 3. If a finding needs work, select the passage in the current artifact, enter your feedback, choose **Save draft comment**, then **Request changes → Submit review**. Check the revised artifact and resolve the comment once the evidence addresses it.
-4. When the evidence supports the decision, return to **Workflow**, select the approval button for the named stage and enter your reason. Validation approval accepts the test evidence. Routine defects can go back to development during testing.
+4. When the evidence supports the decision, return to **Workflow**, open the linked artifacts under the stage approval, and enter your reason. Validation approval accepts the test evidence. Routine defects can go back to development during testing.
 
-If a task is blocked, read the error in the agent’s **Work** tab before authorizing a retry. If a worker has stopped unexpectedly, pause the project, confirm that the worker has exited, use the CLI `recover` action, then resume.
+If a task fails, select **Inspect task and retry** in Workflow, read the error, and authorize a retry once you have addressed the cause. If a worker has stopped unexpectedly, pause the project. After confirming the worker has exited, select **Requeue interrupted task**, then resume. If the dashboard loses its connection, leave the project open while it reconnects. If the dashboard is connected and the task reports a model server error, check the model server or [runner configuration](HARNESSES.md).
 
 ## Export the finished project
 
-When Workflow shows **Project complete**, open another terminal in the same checkout and use the same projects root as the dashboard. Paste your project ID when prompted. These commands create a new export folder containing the generated workspace, versioned artifacts and human decisions.
+When Workflow shows **Project complete**, choose **Project actions → Download project ZIP**. The archive contains the generated workspace, versioned artifacts, and human decisions. Inspect it before sharing.
+
+To export a folder from the terminal, use the same checkout and projects root as the dashboard. Paste your project ID when prompted.
 
 ```bash
 printf 'Project ID: '

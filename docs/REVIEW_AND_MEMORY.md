@@ -19,6 +19,14 @@ Unsaved comment text is kept in browser tab session storage. **Save draft commen
 
 Stage decisions preserve the human's words. Requirements, design, task plan, validation, and release need explicit approval. ADE records the artifact version and evidence so reviewers can trace a decision back to the relevant run.
 
+## Read the project record
+
+The artifact writer puts the result, the next decision, and the evidence that could change it at the top. Open the linked artifact version or run to check the claim. A failed, blocked, or unverified check belongs before the background.
+
+For the orders workshop, a useful opening would say “Approve SQL v2 for batch retries. The test expected two orders and $120 after replay. SQL v1 returned three orders and $160. SQL v2 returned two orders and $120. This run covers duplicate delivery only.” The record would link both test reports and put reproduction steps below that summary.
+
+In **Workflow**, use the artifact links beside the stage approval. In **Evaluations**, compare the recorded outcomes and open their reports.
+
 ## Give feedback on the ADE process
 
 During an active project, open **Workflow → Talk to your coordinator** for feedback about how the team worked. For example: “The SQL reviewer asked me to confirm the replay key twice after I had already approved it.” ADE records the message and queues a coordinator assignment. For feedback on a particular line of SQL, use the versioned artifact review instead.

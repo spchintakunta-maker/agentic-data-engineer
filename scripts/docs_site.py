@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WORKSHOP = ROOT / "demos/orders-replay/tutorial"
 TUTORIAL = WORKSHOP.parent / "TUTORIAL.md"
 LINK = re.compile(r"(\]\()(\.\./[^)\s]+)(\))")
-WORKSHOP_ASSETS = (".html", ".css", ".js")
+WORKSHOP_ASSETS = (".html", ".css", ".js", ".webm")
 
 
 def on_files(files, config):
@@ -24,7 +24,8 @@ def on_files(files, config):
     overview = re.sub(
         r"<!-- workshop-opening:start -->.*?<!-- workshop-opening:end -->",
         "[Read the full project walkthrough](workshop/read-first.html){ .md-button .md-button--primary }"
-        "\n\n[Browse all four workshop chapters](workshop/index.html)",
+        "\n\n[Watch the dashboard walkthrough](workshop/index.html#preview) · "
+        "[Browse all four workshop chapters](workshop/index.html#tutorials)",
         overview,
         flags=re.DOTALL,
     )

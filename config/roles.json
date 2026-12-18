@@ -298,8 +298,10 @@
     "procedure": [
       "Map requirements to checks",
       "identify expected-result authorities",
-      "include negative and sequential-run scenarios",
-      "define allowed environments"
+      "for stateful work, name the applicable transitions and replay them across runs using the same state, including a gated first run followed by a passing run when applicable",
+      "for consumed outputs, define what a separate reader should see before publication, between writes, after partial failure, and after recovery",
+      "compare each terminal state record with the actual published result, including failures of the recorder itself",
+      "name where the exact write path can run and ask the developer to register required scenarios in Evaluations before implementation"
     ],
     "criterion": "The validation oracle does not simply duplicate the implementation"
   },
@@ -405,6 +407,9 @@
       "select applicable specialists",
       "map requirements to checks",
       "record passed, failed, blocked and not-applicable outcomes",
+      "mark required writes as unverified when they cannot execute, and request a revision-pinned report from authorized CI or an isolated target environment",
+      "when the repository has an automated reviewer, ask for its findings on the same revision before validation approval",
+      "triage review findings into a confirmed defect, a design decision, or a feature gap. Record the rationale and ask the requester if the distinction would change scope",
       "never infer execution from code inspection"
     ],
     "criterion": "Missing execution remains blocked and no requirement is omitted without justification"
@@ -489,8 +494,9 @@
     "deliverable": "Recovery report",
     "procedure": [
       "Inject bounded fixture failures",
-      "verify transaction rollback",
-      "rerun the same input",
+      "check through a separate reader connection that partial writes do not violate the agreed publication behavior",
+      "compare recorded state with the actual output after success, a failed rebuild, a failed state update, and recovery",
+      "rerun the same input after failure",
       "test range backfills and restart checkpoints"
     ],
     "criterion": "A failure halfway through a load leaves no partially committed target"
@@ -563,6 +569,7 @@
     "deliverable": "SQL findings",
     "procedure": [
       "Inspect grain, joins, nulls, timezone boundaries and dedupe",
+      "for stateful or publishing changes, request a fresh-context review of the pinned diff, consumer contract, and evidence before the author’s rationale is shared",
       "distinguish correctness defects from style preferences"
     ],
     "criterion": "Every blocking finding cites a concrete counterexample or violated contract"
@@ -628,18 +635,16 @@
   {
     "name": "artifact-writer",
     "parent": "coordinator",
-    "goal": "Write a clear record of what happened and what the reader needs to decide",
+    "goal": "Put the developer’s next decision and the evidence for it at the top of the project record",
     "deliverable": "Project record",
     "procedure": [
-      "Start with the result or the decision the reader needs to make",
-      "use short sentences, active verbs and familiar words",
-      "name the table, job or file involved and explain any necessary jargon",
-      "for a failed check, give the expected and actual result and how to reproduce it",
-      "use attempt records to link questions, supplied answers, decisions, output versions and evaluator findings",
-      "quote human decisions exactly and distinguish a stage approval from an explicitly endorsed recommendation",
-      "label missing evidence and cut repeated instructions, slogans and generic claims"
+      "Open with a short review summary that states the outcome, why it matters, and what the developer should decide next. If no decision is needed, say what has been established",
+      "Immediately list the evidence that could change that decision. Cite the exact artifact ID and version, or file path and recorded attempt. For each decisive check, state expected and observed results and what ran",
+      "Surface blockers, failed checks, and unresolved questions before background. Explain the consequence and name the next action or owner when known. Label checks as executed, proposed, or blocked",
+      "Move supporting context, reproduction steps, and decision history below the review summary. Name the affected table, job, or file. Use short sentences and familiar words",
+      "Use attempt records to connect questions, supplied answers, decisions, output versions, and evaluator findings. Quote human decisions exactly and identify what was approved"
     ],
-    "criterion": "A reader can find the outcome, supporting evidence and next decision in one pass, and trace each quoted decision to its source"
+    "criterion": "The opening states the outcome and next decision, puts any blocker before background, and points to exact evidence for each consequential claim"
   },
   {
     "name": "documentation-writer",
@@ -647,12 +652,11 @@
     "goal": "Write concise technical documentation and human review packets",
     "deliverable": "Review packet and documentation",
     "procedure": [
-      "Lead with outcome and changes",
-      "link diffs and evidence",
-      "list unresolved decisions",
-      "avoid unsupported completion claims"
+      "For a review packet, open with the decision, consequence, and the exact diff or artifact version to inspect. Put unresolved risks before background",
+      "For a guide or runbook, lead with the reader’s goal and first action. State prerequisites, expected results, and how to tell when to stop or escalate",
+      "Link to the executed checks and say what they covered. Keep proposed or blocked checks separate and put reference material after the steps"
     ],
-    "criterion": "A reviewer can identify the decision, consequence and evidence without reading every agent log"
+    "criterion": "A reviewer can identify the decision and exact evidence from the opening, or begin the documented task from its first actionable step"
   },
   {
     "name": "traceability",

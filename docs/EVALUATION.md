@@ -16,13 +16,15 @@ A revision must respond to specific findings. Criteria remain stable during the 
 
 ## Included benchmark
 
-`evals/cases.json` contains nine labeled scenarios spanning stale CDC replay, unsupported schema claims, architect grain conflicts, documentation overclaims, valid metadata/config reviews, privacy coverage, cost extrapolation and accurate blocked reporting. Three are designated holdout. These are starter cases, not statistical proof that 54 roles generalize.
+Open **ADE Evaluations** in the dashboard sidebar to browse the 11 synthetic cases, including three holdouts. Open a case to read its candidate response, supplied evidence, and expected verdict. The two artifact-writing cases check whether the opening gives the reviewer the decision, evidence, and blockers. The page validates and displays the dataset without running a model.
+
+Within a project, open **Evaluations** to see deliverable verdicts, agent validation reports, and recorded executable checks. The status of each tool result applies to the scope shown. You can open the relevant attempt or report from the same page.
 
 ```bash
 python3 scripts/evaluate.py
 ```
 
-This validates the dataset only. It does not invoke a model or measure semantic quality.
+This checks the dataset structure without invoking a model.
 
 With a configured provider, an explicitly requested live run uses:
 
@@ -31,7 +33,7 @@ python3 scripts/evaluate.py --live --split regression
 python3 scripts/evaluate.py --live --split holdout
 ```
 
-Expected labels are omitted from the model request. Results contain dataset hash, agent-definition hashes, provider model, findings and accuracy. These calls may incur provider charges. The local source-discovery tool excludes `evals/` so benchmark labels are not casually retrieved into job context. A fully privileged external harness must also isolate labels.
+The live runner omits expected labels from model requests. It prints the dataset hash, agent-definition hashes, provider model, findings and accuracy to the terminal. These calls may incur provider charges. The local source-discovery tool excludes `evals/`. A fully privileged external harness must also isolate labels.
 
 Use blinded candidate/version identifiers when comparing prompt changes. Add realistic raw task inputs, independent ground truth, nuisance variation and known-negative cases for each role before relying on measured aggregate scores. Track false positives as well as defects missed. Promote neither broad lessons nor new policies solely because one benchmark improved.
 

@@ -51,7 +51,7 @@
       <p><strong>Workflow</strong> shows the current stage and action. <strong>Agents</strong> shows a role’s questions, work, and artifacts. In Workflow you can also open an artifact from the attempt that produced it.</p>
       <article>
         <h3>Intake asks a question</h3>
-        <p>After you start the project, Workflow shows <strong>Next task · coordinator-agent</strong>. Choose <strong>Run until input needed</strong>. The job may finish quickly, so the first status you see after running it can be <strong>Waiting for your input</strong>.</p>
+        <p>After you start the project, Workflow shows <strong>Ready to run · Coordinator</strong>. Choose <strong>Run until input needed</strong>. The job may finish quickly, so the first status you see after running it can be <strong>Waiting for your input</strong>.</p>
         <blockquote>Should the orders report include the source delivery batch?</blockquote>
         <p>In the workshop, open the question, select <strong>Order ID and amount only</strong>, and click <strong>Submit answer</strong>. Choosing <strong>Include the source batch</strong> would add a batch column to the design and first-load SQL. The rest of this walkthrough follows the two-column choice.</p>
         <p>Return to Workflow and run again. The coordinator uses your answer to finish the requirements and ADE pauses at <strong>Waiting for your approval · Requirements</strong>. Answering the question supplies a decision about the data. Approving the requirements accepts the whole agreement.</p>
@@ -59,7 +59,7 @@
 
       <article>
         <h3>Review the evidence at each stop</h3>
-        <p>Open the current stage in <strong>Workflow</strong> and select the relevant attempt’s artifact. When it meets the check below, click the stage’s <strong>Approve</strong> button, record a reason, and click <strong>Continue</strong> in the dialog. Then use <strong>Continue to …</strong> and <strong>Run until input needed</strong> to move the work forward.</p>
+        <p>In <strong>Workflow</strong>, open the exact artifact version linked beside the stage approval. When it meets the check below, click the stage’s <strong>Approve</strong> button, record a reason, and click <strong>Continue</strong> in the dialog. Then use <strong>Continue to …</strong> and <strong>Run until input needed</strong> to move the work forward.</p>
         <table>
           <thead><tr><th scope="col">Stage</th><th scope="col">What ADE produces</th><th scope="col">What you check</th></tr></thead>
           <tbody>
@@ -76,7 +76,7 @@
       <article>
         <h3>Read the retrospective and inspect the export</h3>
         <p>After release, the retrospective records what the team learned and what still needs testing. This release proved two fresh deliveries produce $120. The next project tests a repeated delivery.</p>
-        <p>The project export contains the released SQL, versioned artifacts, and recorded decisions. That gives the next engineer both the pipeline and the evidence behind it.</p>
+        <p>Choose <strong>Project actions → Download project ZIP</strong> to save the released SQL, versioned artifacts, and recorded decisions. That gives the next engineer both the pipeline and the evidence behind it.</p>
       </article>
     </section>
 
@@ -92,7 +92,7 @@
             <tr><th scope="row">After retry</th><td>3 rows, $160</td><td>2 rows, $120</td></tr>
           </tbody>
         </table>
-        <p>Testing records the failed result and requests a fix. In Workflow, compare the first and second validation attempts. Approve the revision when order 1042 appears once and the new report names SQL v2. A correct total alone can hide a missing or duplicated row.</p>
+        <p>Testing records the failed result and requests a fix. In <strong>Evaluations</strong>, compare the failed and passing validation reports. Approve the revision when order 1042 appears once and the new report names SQL v2. A correct total alone can hide a missing or duplicated row.</p>
       </article>
 
       <article>

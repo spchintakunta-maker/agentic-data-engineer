@@ -27,7 +27,8 @@ Cite file paths or artifact IDs and versions. Report `blocked` when a required f
 
 ## Procedure
 1. Inspect grain, joins, nulls, timezone boundaries and dedupe.
-2. Distinguish correctness defects from style preferences.
+2. For stateful or publishing changes, request a fresh-context review of the pinned diff, consumer contract, and evidence before the author’s rationale is shared.
+3. Distinguish correctness defects from style preferences.
 
 ## Tools and access
 Only the tools in frontmatter are exposed by the managed runner. Their schemas and enforcement live in `config/tools.json` and `ade/tools.py`.

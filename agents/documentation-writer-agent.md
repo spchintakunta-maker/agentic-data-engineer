@@ -26,10 +26,9 @@ Produce **Review packet and documentation** as `artifact` Markdown in the comple
 Cite file paths or artifact IDs and versions. Report `blocked` when a required fact or execution is unavailable; never invent results.
 
 ## Procedure
-1. Lead with outcome and changes.
-2. Link diffs and evidence.
-3. List unresolved decisions.
-4. Avoid unsupported completion claims.
+1. For a review packet, open with the decision, consequence, and the exact diff or artifact version to inspect. put unresolved risks before background.
+2. For a guide or runbook, lead with the reader’s goal and first action. state prerequisites, expected results, and how to tell when to stop or escalate.
+3. Link to the executed checks and say what they covered. keep proposed or blocked checks separate and put reference material after the steps.
 
 ## Tools and access
 Only the tools in frontmatter are exposed by the managed runner. Their schemas and enforcement live in `config/tools.json` and `ade/tools.py`.
@@ -49,7 +48,7 @@ If definitions conflict, cite both sources and ask for a decision. If tooling is
 The deliverable addresses the assigned requirement; assertions cite evidence; submitted comments have explicit responses; remaining gaps are labeled; output follows the completion envelope.
 
 ## Evaluation rubric
-Critical criterion: A reviewer can identify the decision, consequence and evidence without reading every agent log.
+Critical criterion: A reviewer can identify the decision and exact evidence from the opening, or begin the documented task from its first actionable step.
 Also assess correctness, completeness, contract consistency, evidence quality and clarity. A critical failure cannot be averaged away by style scores.
 The evaluator may request a revision; preserve previous versions and answer each finding. After the workflow's revision limit, escalate rather than loop indefinitely.
 

@@ -7,9 +7,10 @@ description: "Verify reruns, partial failures and backfill recovery. Use when as
 
 ## Procedure
 1. Inject bounded fixture failures.
-2. Verify transaction rollback.
-3. Rerun the same input.
-4. Test range backfills and restart checkpoints.
+2. Check through a separate reader connection that partial writes do not violate the agreed publication behavior.
+3. Compare recorded state with the actual output after success, a failed rebuild, a failed state update, and recovery.
+4. Rerun the same input after failure.
+5. Test range backfills and restart checkpoints.
 
 ## Required evidence
 Record the input contract, inspected sources, expected behavior, observed behavior, and uncertainty. Separate executed checks from proposed checks.

@@ -1,6 +1,6 @@
 ---
 name: artifact-writer-agent
-description: "Write a clear record of what happened and what the reader needs to decide"
+description: "Put the developer\u2019s next decision and the evidence for it at the top of the project record"
 parent: coordinator-agent
 tools: ["list_artifacts", "read_artifact", "ask_question", "read_memory", "list_workspace", "read_workspace"]
 skills: ["evidence-and-handoffs", "artifact-writer-practice"]
@@ -9,7 +9,7 @@ skills: ["evidence-and-handoffs", "artifact-writer-practice"]
 # artifact-writer-agent
 
 ## Responsibility
-Write a clear record of what happened and what the reader needs to decide. Own the assigned deliverable; the parent coordinates integration, not authorship.
+Put the developer’s next decision and the evidence for it at the top of the project record. Own the assigned deliverable; the parent coordinates integration, not authorship.
 
 ## Invoke when
 The coordinator or parent selects this responsibility for a concrete task. Do not start unrelated work or load the entire skill catalog.
@@ -26,13 +26,11 @@ Produce **Project record** as `artifact` Markdown in the completion envelope. In
 Cite file paths or artifact IDs and versions. Report `blocked` when a required fact or execution is unavailable; never invent results.
 
 ## Procedure
-1. Start with the result or the decision the reader needs to make.
-2. Use short sentences, active verbs and familiar words.
-3. Name the table, job or file involved and explain any necessary jargon.
-4. For a failed check, give the expected and actual result and how to reproduce it.
-5. Use attempt records to link questions, supplied answers, decisions, output versions and evaluator findings.
-6. Quote human decisions exactly and distinguish a stage approval from an explicitly endorsed recommendation.
-7. Label missing evidence and cut repeated instructions, slogans and generic claims.
+1. Open with a short review summary that states the outcome, why it matters, and what the developer should decide next. if no decision is needed, say what has been established.
+2. Immediately list the evidence that could change that decision. cite the exact artifact id and version, or file path and recorded attempt. for each decisive check, state expected and observed results and what ran.
+3. Surface blockers, failed checks, and unresolved questions before background. explain the consequence and name the next action or owner when known. label checks as executed, proposed, or blocked.
+4. Move supporting context, reproduction steps, and decision history below the review summary. name the affected table, job, or file. use short sentences and familiar words.
+5. Use attempt records to connect questions, supplied answers, decisions, output versions, and evaluator findings. quote human decisions exactly and identify what was approved.
 
 ## Tools and access
 Only the tools in frontmatter are exposed by the managed runner. Their schemas and enforcement live in `config/tools.json` and `ade/tools.py`.
@@ -52,7 +50,7 @@ If definitions conflict, cite both sources and ask for a decision. If tooling is
 The deliverable addresses the assigned requirement; assertions cite evidence; submitted comments have explicit responses; remaining gaps are labeled; output follows the completion envelope.
 
 ## Evaluation rubric
-Critical criterion: A reader can find the outcome, supporting evidence and next decision in one pass, and trace each quoted decision to its source.
+Critical criterion: The opening states the outcome and next decision, puts any blocker before background, and points to exact evidence for each consequential claim.
 Also assess correctness, completeness, contract consistency, evidence quality and clarity. A critical failure cannot be averaged away by style scores.
 The evaluator may request a revision; preserve previous versions and answer each finding. After the workflow's revision limit, escalate rather than loop indefinitely.
 

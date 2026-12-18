@@ -7,8 +7,9 @@ import time
 import urllib.request
 import urllib.error
 from pathlib import Path
-from .store import AGENTS, ROOT, WORKFLOW, add_job, event, missing_validation, put_artifact, require, digest, version, uid
+from .store import AGENTS, ROOT, WORKFLOW, add_job, event, missing_validation, put_artifact, require, digest, version, uid, project_title
 from .trace import attempt_record, decisions
+from .validation_evidence import check_status
 from .tools import Broker
 from .orchestration import TASK_TEMPLATES, assignment_targets, dispatch, dispatch_work, plan_assignments, runnable_jobs, review_target
 
@@ -20,7 +21,8 @@ class Provider:
         self.endpoint=endpoint or os.getenv('ADE_ENDPOINT','https://api.anthropic.com/v1/messages' if self.kind=='anthropic' else '')
         self.model=model or os.getenv('ADE_MODEL','')
         self.key=key if key is not None else os.getenv('ADE_API_KEY','')
-        require(self.endpoint and self.model,'Set ADE_ENDPOINT and ADE_MODEL explicitly; no live provider configured')
+        require(self.endpoint and self.model,
+                'No model is configured for dashboard and CLI runs. Set ADE_ENDPOINT and ADE_MODEL in the ADE server environment.')
         from urllib.parse import urlparse
         u=urlparse(self.endpoint)
         require(u.scheme=='https' or (u.scheme=='http' and u.hostname in ('127.0.0.1','localhost','::1')),'Plain HTTP allowed only for local model servers')
@@ -41,7 +43,9 @@ class Provider:
         try:
             with urllib.request.build_opener(NoRedirect).open(request,timeout=60) as r: data=json.loads(r.read(2_000_000))
         except urllib.error.HTTPError as exc:
-            raise RuntimeError('Provider returned HTTP '+str(exc.code)) from None
+            raise RuntimeError(f'The model provider returned HTTP {exc.code}. Check the model server and its configuration.') from None
+        except (urllib.error.URLError, TimeoutError):
+            raise RuntimeError('The model server did not respond. Check that it is running and that ADE_ENDPOINT is correct.') from None
         if self.kind=='anthropic':
             calls=[{'id':b['id'],'name':b['name'],'arguments':b['input']} for b in data['content'] if b['type']=='tool_use']
             content=''.join(b['text'] for b in data['content'] if b['type']=='text')
@@ -114,6 +118,10 @@ def packet(store,pid,job,source=None,metadata=None):
             instruction += ' For a defect use optional request_changes on the reviewed builder version; omit it when satisfied.'
         if extra_contract:
             instruction += ' Optional completion fields: ' + json.dumps(extra_contract)
+    if job['agent']=='coordinator-agent' and job['stage']=='requirements' and p.get('title_source')!='human':
+        extra_contract['project_title'] = 'optional display title, up to 80 characters'
+        instruction += (' Suggest a short project_title based on the requirements and any answers supplied. '
+                        'Name the outcome in a few words. Keep the full requirements in the deliverable.')
     if p.get('evaluation_policy') == 'on_request' and not job.get('subject'):
         extra_contract['request_evaluation'] = 'optional boolean; true for an independent evaluation'
     if attempt_id:
@@ -145,6 +153,12 @@ def packet(store,pid,job,source=None,metadata=None):
         instruction += (' Test the pinned versions. Return validation_outcome and nonempty evidence with observed results. '
                         'If a fix is needed, route the finding through the testing lead to development. '
                         'If you cannot run the check, return blocked.')
+    if job['agent'] in ('architect-agent','validation-design-agent','testing-lead-agent','artifact-writer-agent'):
+        required = check_status(p)
+        if required:
+            context['required_validation'] = required
+            instruction += (' Put missing or stale required checks first in the report. '
+                            'Human-recorded external evidence and ADE tool results have different provenance.')
     if job.get('subject'):
         subject=next(j for j in p['jobs'] if j['id']==job['subject'])
         require(not job.get('subject_attempt') or subject.get('attempt_id') == job['subject_attempt'],
@@ -181,6 +195,15 @@ def tool_call(store,pid,jid,lease,name,args,source=None,metadata=None):
             event(p, 'tool_failed', job=jid, attempt_id=j.get('attempt_id'), tool=name, error=str(exc))
         raise
 
+def accept_project_title(project, job):
+    if job['agent']!='coordinator-agent' or job['stage']!='requirements':
+        return
+    title = (job.get('completion') or {}).get('project_title')
+    if title and project.get('title_source')!='human' and title!=project.get('title'):
+        project.update(title=title,title_source='coordinator')
+        event(project,'project_renamed',title=title,agent=job['agent'],attempt_id=job.get('attempt_id'))
+
+
 def completion(store,pid,jid,lease,result):
     leased(store,pid,jid,lease)
     require(isinstance(result,dict),'Completion must be an object')
@@ -194,6 +217,11 @@ def completion(store,pid,jid,lease,result):
         j=next(x for x in p['jobs'] if x['id']==jid)
         require(j['status']=='running' and secrets.compare_digest(j.get('lease') or '',lease),'Job capability expired')
         require(j['input_epoch']==p['epoch'] and p['status']=='active','Job input is stale or project paused')
+        if 'project_title' in result:
+            require(j['agent']=='coordinator-agent' and j['stage']=='requirements',
+                    'Only the coordinator may suggest a title during requirements')
+            require(result['project_title'] is not None,'Project title is required')
+            result={**result,'project_title':project_title(p['goal'],result['project_title'])}
         if j['agent']=='evaluation-agent':
             require(result.get('verdict') in ('pass','revise','blocked') and isinstance(result.get('findings'),list),'Evaluator needs verdict and findings')
         if result.get('assignments') or result.get('request_changes'):
@@ -244,10 +272,12 @@ def completion(store,pid,jid,lease,result):
                 if verdict=='pass':
                     dispatch_work(p,subject)
                     dispatch(p,subject)
+                    accept_project_title(p,subject)
         elif p.get('evaluation_policy') == 'on_request' and not result.get('request_evaluation'):
             j['status'] = 'complete'
             dispatch_work(p, j)
             dispatch(p, j)
+            accept_project_title(p,j)
         else:
             j['status']='evaluating'
             evaluator = add_job(p,'evaluation-agent',j['stage'],'Evaluate the supplied subject against its fixed rubric.',subject=j['id'])
@@ -330,7 +360,8 @@ def drive(store,pid,provider=None,source=None,metadata=None,max_jobs=60):
             j=run_next(store,pid,provider,source,metadata); ran.append(j['id']); continue
         if any(j['status']=='queued' for j in p['jobs'] if j['stage']==p['stage']):
             return {'status':'waiting','reason':'handoff_dependencies','jobs':ran}
-        if p['stage']=='validate' and missing_validation(p):
+        if p['stage']=='validate' and (missing_validation(p) or any(
+                check['status']!='passed' for check in check_status(p))):
             return {'status':'waiting','reason':'validation_evidence','jobs':ran}
         if p['stage'] in WORKFLOW['gates']:
             d=p['approvals'].get(p['stage'])

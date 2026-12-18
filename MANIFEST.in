@@ -2,4 +2,5 @@ graft config
 graft agents
 graft skills
 graft web
+include evals/cases.json
 include README.md LICENSE

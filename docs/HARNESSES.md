@@ -24,6 +24,12 @@ uv run --locked ade claude "Make order retries safe"
 
 ADE creates the project, prints its ID, and opens an interactive Claude Code session for it. From a Git repository root, ADE uses that checkout for the project’s worktree unless you configured another source. If the dashboard uses a custom projects directory, source, or metadata file, use the same settings in both terminals.
 
+The coordinator can suggest a short name when it finishes requirements. To choose your own name, pass `--title` or select **Rename** in the dashboard. ADE keeps the full request for the agents.
+
+```bash
+uv run --locked ade claude --title "Safe order retries" "Make order retries safe and verify that replay preserves daily revenue"
+```
+
 To reopen a project you already created, open it in the dashboard and select **Copy ID** under the title. Replace `PROJECT_ID` with that value:
 
 ```bash

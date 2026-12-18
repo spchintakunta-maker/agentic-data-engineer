@@ -32,4 +32,4 @@ Statuses distinguish implemented behavior from unverified external integrations.
 | R26 | Reviewable export and publication package | Implemented | StateTests.test_export_does_not_include_capability; ExtendedTests.test_export_preserves_actual_generated_files |
 | R27 | Production warehouse validation | External integration required | Explicitly unverified; no production execution claims |
 | R28 | Profile changes, derived projects and standalone ask mode | Implemented CLI actions | ProfileTests.test_profile_change_restarts_gates; ProfileTests.test_derived_project_never_inherits_approval; ProfileTests.test_standalone_ask_has_no_tools_or_project |
-| R29 | Live model quality and universal provider behavior | Not established | Benchmark runner and nine starter cases; no hosted run |
+| R29 | Live model quality and universal provider behavior | Not established | Benchmark runner and 11 starter cases. Live quality is unverified. |

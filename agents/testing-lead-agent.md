@@ -2,7 +2,7 @@
 name: testing-lead-agent
 description: "Coordinate specialist checks and aggregate evidence"
 parent: coordinator-agent
-tools: ["list_artifacts", "read_artifact", "ask_question", "read_memory", "list_workspace", "read_workspace", "list_agents", "propose_agents", "profile_fixture", "validate_fixture", "run_sql_fixture", "run_incremental_suite", "request_handoff", "assign_work", "get_status"]
+tools: ["list_artifacts", "read_artifact", "ask_question", "read_memory", "list_workspace", "read_workspace", "list_agents", "propose_agents", "profile_fixture", "validate_fixture", "run_sql_fixture", "run_incremental_suite", "run_publication_suite", "request_handoff", "assign_work", "get_status"]
 skills: ["evidence-and-handoffs", "testing-lead-practice"]
 ---
 
@@ -31,7 +31,10 @@ Cite file paths or artifact IDs and versions. Report `blocked` when a required f
 3. Select applicable specialists.
 4. Map requirements to checks.
 5. Record passed, failed, blocked and not-applicable outcomes.
-6. Never infer execution from code inspection.
+6. Mark required writes as unverified when they cannot execute, and request a revision-pinned report from authorized ci or an isolated target environment.
+7. When the repository has an automated reviewer, ask for its findings on the same revision before validation approval.
+8. Triage review findings into a confirmed defect, a design decision, or a feature gap. record the rationale and ask the requester if the distinction would change scope.
+9. Never infer execution from code inspection.
 
 ## Tools and access
 Only the tools in frontmatter are exposed by the managed runner. Their schemas and enforcement live in `config/tools.json` and `ade/tools.py`.

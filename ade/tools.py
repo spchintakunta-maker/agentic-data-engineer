@@ -6,6 +6,7 @@ import tempfile
 from pathlib import Path
 from .store import AGENTS, ROOT, require, uid, event
 from .checks import profile, validate, sql_fixture, incremental_suite
+from .publish_checks import publication_suite
 
 SCHEMAS={}
 def schema(name,description,properties=None,required=None):
@@ -27,6 +28,7 @@ schema('profile_fixture','Profile supplied synthetic rows; do not pass productio
 schema('validate_fixture','Check supplied fixture uniqueness, required fields and references.',{'rows':{'type':'array','items':{'type':'object'}},'keys':A,'required':A,'references':{'type':'object'}},['rows'])
 schema('run_sql_fixture','Run a read-only SQLite query against synthetic rows in table fixture, limited to 1000 output rows.',{'sql':S,'rows':{'type':'array','items':{'type':'object'}}},['sql','rows'])
 schema('run_incremental_suite','Run real synthetic CDC checks on optional candidate SQLite merge SQL. Default tests bundled reference SQL, not project code.',{'candidate_sql':S})
+schema('run_publication_suite','Run the bundled synthetic SQLite example for gated replay, reader visibility, and state recorder failure. This does not execute project code.')
 schema('propose_lesson','Propose a reusable lesson with scope and evidence; never promote it.',{'text':S,'scope':S,'evidence':S,'counterexample':S},['text','scope','evidence','counterexample'])
 schema('list_workspace','List generated project files; source repository remains unchanged.')
 schema('read_workspace','Read a generated project file.',{'path':S},['path'])
@@ -172,6 +174,7 @@ class Broker:
         elif name=='validate_fixture': result=validate(**args)
         elif name=='run_sql_fixture': result=sql_fixture(**args)
         elif name=='run_incremental_suite': result=incremental_suite(**args)
+        elif name=='run_publication_suite': result=publication_suite()
         elif name=='propose_lesson': result=s.propose_lesson(pid,**args)
         else: raise ValueError('Unknown tool')
         with s.edit(pid) as p:

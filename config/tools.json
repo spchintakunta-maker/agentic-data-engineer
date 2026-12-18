@@ -285,6 +285,16 @@
     }
   },
   {
+    "name": "run_publication_suite",
+    "description": "Run the bundled synthetic SQLite example for gated replay, reader visibility, and state recorder failure. This does not execute project code.",
+    "input_schema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "propose_lesson",
     "description": "Propose a reusable lesson with scope and evidence; never promote it.",
     "input_schema": {

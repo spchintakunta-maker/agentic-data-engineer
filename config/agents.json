@@ -714,6 +714,7 @@
       "validate_fixture",
       "run_sql_fixture",
       "run_incremental_suite",
+      "run_publication_suite",
       "request_handoff",
       "assign_work",
       "get_status"
@@ -878,6 +879,7 @@
       "validate_fixture",
       "run_sql_fixture",
       "run_incremental_suite",
+      "run_publication_suite",
       "request_handoff"
     ],
     "skills": [
@@ -905,6 +907,7 @@
       "validate_fixture",
       "run_sql_fixture",
       "run_incremental_suite",
+      "run_publication_suite",
       "request_handoff"
     ],
     "skills": [
@@ -1182,7 +1185,7 @@
   {
     "name": "artifact-writer-agent",
     "parent": "coordinator-agent",
-    "description": "Write a clear record of what happened and what the reader needs to decide",
+    "description": "Put the developer\u2019s next decision and the evidence for it at the top of the project record",
     "tools": [
       "list_artifacts",
       "read_artifact",
@@ -1196,7 +1199,7 @@
       "artifact-writer-practice"
     ],
     "deliverable": "Project record",
-    "criterion": "A reader can find the outcome, supporting evidence and next decision in one pass, and trace each quoted decision to its source"
+    "criterion": "The opening states the outcome and next decision, puts any blocker before background, and points to exact evidence for each consequential claim"
   },
   {
     "name": "documentation-writer-agent",
@@ -1215,7 +1218,7 @@
       "documentation-writer-practice"
     ],
     "deliverable": "Review packet and documentation",
-    "criterion": "A reviewer can identify the decision, consequence and evidence without reading every agent log"
+    "criterion": "A reviewer can identify the decision and exact evidence from the opening, or begin the documented task from its first actionable step"
   },
   {
     "name": "traceability-agent",

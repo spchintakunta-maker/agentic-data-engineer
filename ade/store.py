@@ -34,6 +34,19 @@ def route(goal):
     if any(x in g for x in ('prototype','experiment with')): return 'prototype'
     return 'pipeline'
 
+def project_title(goal, title=None):
+    if title is not None:
+        require(isinstance(title, str) and 0 < len(title.strip()) <= 80,
+                'Enter a project title between 1 and 80 characters')
+        return ' '.join(title.split())
+    first_line = ' '.join(goal.strip().splitlines()[0].split())
+    sentence = first_line.split('. ', 1)[0].rstrip('.')
+    label = sentence or first_line
+    if len(label) <= 65:
+        return label
+    prefix = label[:64]
+    return (prefix.rsplit(' ', 1)[0] if ' ' in prefix else prefix) + '…'
+
 def add_job(p, agent, stage, task='', subject=None):
     require(agent in AGENTS,'Unknown agent')
     j={'id':uid(),'agent':agent,'stage':stage,'task':task or p['goal'],'status':'queued',
@@ -136,14 +149,16 @@ class Store:
     def list(self):
         with self.connect() as db: rows=db.execute('SELECT body FROM projects').fetchall()
         return sorted([json.loads(r[0]) for r in rows],key=lambda p:p['updated_at'],reverse=True)
-    def create(self,goal,profile=None, evaluation_policy='on_request', *, repo=None):
+    def create(self,goal,profile=None, evaluation_policy='on_request', *, repo=None, title=None):
         require(evaluation_policy in ('on_request','always'), 'Unknown evaluation policy')
         require(isinstance(goal,str) and bool(goal.strip()) and len(goal)<10000,'A concise goal is required')
         profile=profile or route(goal); require(profile in WORKFLOW['profiles'],'Unknown profile')
-        p={'id':uid(),'goal':goal,'profile':profile,'stage':'requirements','status':'active','epoch':0,
+        p={'id':uid(),'goal':goal,'title':project_title(goal,title),'profile':profile,'stage':'requirements','status':'active','epoch':0,
            'created_at':time.time(),'updated_at':time.time(),'artifacts':{},'questions':[],
            'reviews':[],'approvals':{},'jobs':[],'events':[],'lessons':[],'memory':[], 'proposals':[]}
         p['scheduling']='agent_assigned'
+        if title is not None:
+            p['title_source']='human'
         add_job(p,'coordinator-agent','requirements',goal)
         p['evaluation_policy'] = evaluation_policy
         event(p,'project_created',profile=profile)
@@ -155,6 +170,13 @@ class Store:
             with self.connect() as db:
                 db.execute('INSERT INTO projects VALUES (?,?)',(p['id'],json.dumps(p)))
         return p
+    def rename(self,pid,title):
+        require(title is not None, 'Project title is required')
+        with self.edit(pid) as p:
+            p['title']=project_title(p['goal'],title)
+            p['title_source']='human'
+            event(p,'project_renamed',title=p['title'],actor='human')
+        return p['title']
     def artifact(self,pid,aid,title,body,owner,stage):
         with self.edit(pid) as p: result=put_artifact(p,aid,title,body,owner,stage)
         return result
@@ -223,6 +245,7 @@ class Store:
             c['status']='resolved'; event(p,'comment_resolved',comment=cid,actor='human')
         return c
     def approve(self,pid,stage,quote,recommendation_attempts=None):
+        from .validation_evidence import require_checks
         require(stage in WORKFLOW['gates'],'Not an approval gate')
         require(isinstance(quote,str) and quote.strip(),'Your exact decision is required')
         with self.edit(pid) as p:
@@ -230,6 +253,8 @@ class Store:
             require(not any(j['stage']==stage and j['status']!='complete' for j in p['jobs']),'Stage jobs are incomplete')
             if stage == 'validate':
                 require(not missing_validation(p), 'Passing validation evidence required for current build versions')
+            if stage in ('validate','release'):
+                require_checks(p)
             if stage == 'design' and p.get('scheduling') == 'agent_assigned':
                 design_jobs = [j for j in p['jobs'] if j['stage'] == stage and j['status'] == 'complete']
                 impacts = [j['finished_at'] for j in design_jobs if j['agent'] == 'change-impact-agent' and j.get('finished_at')]
@@ -249,6 +274,7 @@ class Store:
             p['memory'].append({'kind':'decision','source':stage,'text':quote,'fingerprint':decision['fingerprint']})
         return decision
     def advance(self,pid):
+        from .validation_evidence import require_checks
         with self.edit(pid) as p:
             require(p['status']!='paused','Project paused')
             stage=p['stage']
@@ -259,6 +285,8 @@ class Store:
                 require(not any(j.get('during_build') for j in runnable_jobs(p)), 'Run ready validation work first')
             if stage == 'validate':
                 require(not missing_validation(p), 'Current validation evidence required')
+            if stage in ('validate','release'):
+                require_checks(p)
             if stage in WORKFLOW['gates']:
                 d=p['approvals'].get(stage)
                 require(d and not d['stale'] and d['fingerprint']==fingerprint(p,stage),'Human approval required')

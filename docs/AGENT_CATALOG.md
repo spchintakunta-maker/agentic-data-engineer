@@ -12,7 +12,7 @@ Find a role by the kind of work it does. Each role page lists its responsibiliti
 | [requirements-agent](../agents/requirements-agent.md) | coordinator-agent | Establish measurable scope and business acceptance criteria |
 | [architecture-review-agent](../agents/architecture-review-agent.md) | coordinator-agent | Independently assess design consistency and trade-offs |
 | [security-review-agent](../agents/security-review-agent.md) | coordinator-agent | Review permission and data-exposure risks |
-| [artifact-writer-agent](../agents/artifact-writer-agent.md) | coordinator-agent | Write a clear record of what happened and what the reader needs to decide |
+| [artifact-writer-agent](../agents/artifact-writer-agent.md) | coordinator-agent | Put the developer’s next decision and the evidence for it at the top of the project record |
 | [documentation-writer-agent](../agents/documentation-writer-agent.md) | coordinator-agent | Write concise technical documentation and human review packets |
 | [traceability-agent](../agents/traceability-agent.md) | coordinator-agent | Map requirements to implementation and evidence |
 | [evaluation-agent](../agents/evaluation-agent.md) | coordinator-agent | Assess each role against fixed criteria and provide actionable feedback |

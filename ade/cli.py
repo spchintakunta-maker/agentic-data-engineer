@@ -17,7 +17,7 @@ def launch_claude(executable, service, args):
         project = service.call({"action": "get", "project_id": args.project})
     else:
         service.source = service.source or repo_root(Path.cwd())
-        project = service.call({"action": "create", "goal": args.goal})
+        project = service.call({"action": "create", "goal": args.goal, "title": args.title})
 
     project_id = project["id"]
     command = [sys.executable, "-m", "ade", "--home", str(service.store.home)]
@@ -38,7 +38,7 @@ def launch_claude(executable, service, args):
         "Leave answers, reviews, approvals, retries, and stage advances to the user. "
         "Wait for the user to ask you to continue. Do not commit, push, or deploy."
     )
-    print(f"Project: {project['goal']}\nProject ID: {project_id}", flush=True)
+    print(f"Project: {project['title']}\nProject ID: {project_id}", flush=True)
     return subprocess.call([executable, prompt])
 
 
@@ -63,11 +63,13 @@ def main():
     create = sub.add_parser("create", help="Start a project and print its ID")
     create.add_argument("goal")
     create.add_argument("--profile")
+    create.add_argument("--title", help="Short project name")
     create.add_argument("--repo", help="Create an isolated worktree from this local Git repository")
     claude = sub.add_parser("claude", help="Open Claude Code for a new or existing ADE project")
     target = claude.add_mutually_exclusive_group(required=True)
     target.add_argument("goal", nargs="?", help="Create a project with this goal")
     target.add_argument("--project", metavar="ID", help="Open an existing project")
+    claude.add_argument("--title", help="Short name for a new project")
     derive = sub.add_parser("derive", help="Start a project from an existing project")
     derive.add_argument("project_id", help="Parent project ID")
     derive.add_argument("goal")
@@ -82,6 +84,8 @@ def main():
         sub.add_parser(name, help=help_text).add_argument("project_id", nargs="?")
     args=parser.parse_args()
     if args.command == "claude":
+        if args.project and args.title is not None:
+            parser.error("--title is for a new project. Rename an existing project in the dashboard.")
         claude_executable = shutil.which("claude")
         if claude_executable is None:
             parser.error("Claude Code is required. Install it and make sure 'claude' is on your PATH.")

@@ -14,9 +14,9 @@ ADE is for data engineers working on pipeline changes in a local checkout. You c
 
 In the orders workshop, replaying a batch duplicates a $40 order and increases revenue from $120 to $160. Validation records the failure. The builder revises the SQL, the next test confirms $120, and you review the evidence before approving release.
 
-![ADE dashboard showing a SQL review that requested a revision and the builder's second attempt](docs/images/orders-build.jpg)
+![ADE Evaluations showing the failed SQL v1 retry at $160 and the passing SQL v2 retry at $120](docs/images/orders-build.jpg)
 
-The dashboard links each attempt to the version of the artifact it produced. The workshop uses scripted workers and runs the SQL in dbt and DuckDB. [Explore the workshop](demos/orders-replay/TUTORIAL.md).
+The dashboard links each result to its report. The screenshot shows a scripted run of the workshop SQL in DuckDB. The hands-on exercises use dbt and DuckDB. [Explore the workshop](demos/orders-replay/TUTORIAL.md) · [Download the dashboard walkthrough](demos/orders-replay/tutorial/workshop-preview.webm).
 
 ## How a project moves through ADE
 

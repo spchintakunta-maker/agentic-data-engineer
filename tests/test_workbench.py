@@ -5,10 +5,14 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import urllib.request
 import urllib.error
+from io import BytesIO
 from pathlib import Path
+from unittest.mock import patch
+from zipfile import ZipFile
 from ade.store import Store, Conflict, AGENTS, WORKFLOW, ROOT, fingerprint
 from ade.runtime import claim, packet, completion, tool_call, Provider, run_next
 from ade.service import Service
@@ -31,6 +35,24 @@ class Base(unittest.TestCase):
         return self.s.artifact(self.pid,'spec','Specification',text,'config-builder-agent','requirements')
 
 class StateTests(Base):
+    def test_coordinator_can_name_project_without_overwriting_user_title(self):
+        for existing in (None,'My orders work'):
+            with self.subTest(existing=existing):
+                project=self.s.create('Make replay safe and check daily revenue',title=existing)
+                job=claim(self.s,project['id'])
+                context=packet(self.s,project['id'],job)
+                self.assertEqual('project_title' in context['completion_contract'],existing is None)
+                completion(self.s,project['id'],job['id'],job['lease'],result(project_title='Safe order replay'))
+                state=self.s.get(project['id'])
+                self.assertEqual(state['title'],existing or 'Safe order replay')
+                self.assertEqual(state['goal'],project['goal'])
+                self.s.queue(project['id'],'requirements-agent','List consumers')
+                specialist=claim(self.s,project['id'])
+                with self.assertRaisesRegex(Conflict,'Only the coordinator'):
+                    completion(self.s,project['id'],specialist['id'],specialist['lease'],
+                               result(project_title='Different title'))
+                self.assertEqual(self.s.get(project['id'])['title'],state['title'])
+
     def test_route_and_restart(self):
         self.assertEqual(self.p['profile'],'config'); self.assertEqual(Store(self.home/'state').get(self.pid)['goal'],self.p['goal'])
     def test_no_gate_bypass(self):
@@ -220,9 +242,97 @@ class HTTPTests(Base):
     def test_static_ui(self):
         with urllib.request.urlopen(self.server.origin) as r:
             self.assertIn(b'Agentic Data Engineer',r.read()); self.assertIn("frame-ancestors 'none'",r.headers['Content-Security-Policy'])
+    def test_evaluation_benchmark_is_read_only(self):
+        with patch('ade.runtime.Provider') as provider:
+            with self.request({'action':'evaluation_benchmark'}) as response:
+                report=json.load(response)['result']
+            provider.assert_not_called()
+        self.assertEqual({case['split'] for case in report['cases']},{'holdout','regression'})
+        self.assertEqual(len(report['dataset_hash']),64)
+    def test_project_archive_and_dashboard_snapshot_omit_worker_lease(self):
+        self.artifact('Open the requirements checklist')
+        lease=claim(self.s,self.pid)['lease']
+        with self.request({'action':'get','project_id':self.pid}) as response:
+            self.assertNotIn('lease',json.load(response)['result']['jobs'][0])
+        with self.request({'action':'pause','project_id':self.pid}) as response:
+            self.assertNotIn('lease',json.load(response)['result']['jobs'][0])
+        with self.request({'action':'export_archive','project_id':self.pid}) as response:
+            self.assertEqual(response.headers.get_content_type(),'application/zip')
+            with ZipFile(BytesIO(response.read())) as archive:
+                self.assertIn('decisions.md',archive.namelist())
+                self.assertIn('artifacts/001-v1.md',archive.namelist())
+                self.assertNotIn(lease.encode(),archive.read('project.json'))
+        self.assertEqual(self.s.get(self.pid)['jobs'][0]['lease'],lease)
+        with self.assertRaises(urllib.error.HTTPError) as error:
+            self.request({'action':'export_archive','project_id':self.pid},Origin='http://invalid.test')
+        self.assertEqual(error.exception.code,403)
+    def test_terminal_commands_target_the_dashboard_project_store(self):
+        from shlex import split
+        self.server.service.source=self.home/'source with spaces'
+        with self.request({'action':'terminal_commands','project_id':self.pid}) as response:
+            commands=json.load(response)['result']
+        args=split(commands['claude'])
+        self.assertEqual(args[-3:],['claude','--project',self.pid])
+        self.assertEqual(args[args.index('--home')+1],str(self.s.home))
+        self.assertEqual(args[args.index('--source')+1],str(self.server.service.source.resolve()))
+        self.assertIsNone(commands['path'])
     def test_unknown_actions_fail(self):
         with self.assertRaises(urllib.error.HTTPError) as c: self.request({'action':'delete_everything'})
         self.assertEqual(c.exception.code,400)
+
+    def test_project_title_is_short_and_rename_preserves_the_goal(self):
+        goal='Build an orders pipeline. Keep the original goal available to its agents.'
+        with self.request({'action':'create','goal':goal}) as response:
+            project=json.load(response)['result']
+        self.assertEqual(project['title'],'Build an orders pipeline')
+        pid=project['id']
+        with self.assertRaises(urllib.error.HTTPError) as error:
+            self.request({'action':'rename','project_id':pid,'title':' '})
+        self.assertEqual(error.exception.code,400)
+        with self.request({'action':'rename','project_id':pid,'title':'Safe order retries'}) as response:
+            self.assertEqual(json.load(response)['result'],'Safe order retries')
+        renamed=self.s.get(pid)
+        self.assertEqual(renamed['goal'],goal)
+        self.assertEqual(renamed['jobs'][0]['task'],goal)
+
+    def test_background_run_keeps_reads_responsive_and_rejects_a_second_run(self):
+        running, release=threading.Event(), threading.Event()
+        dispatch=self.server.service.call
+
+        def request(data):
+            if data['action']=='run':
+                running.set()
+                release.wait(5)
+                raise ValueError('Test runner unavailable')
+            return dispatch(data)
+
+        with patch.object(self.server.service,'call',side_effect=request):
+            try:
+                run={'action':'run','project_id':self.pid}
+                with self.request(run) as response:
+                    self.assertEqual(response.status,202)
+                self.assertTrue(running.wait(2))
+                get={'action':'get','project_id':self.pid}
+                with self.request(get) as response:
+                    snapshot=json.load(response)['result']
+                self.assertTrue(snapshot['dashboard_running'])
+                with self.request(dict(get,if_updated_at=snapshot['updated_at'])) as response:
+                    self.assertEqual(json.load(response)['result'],{'unchanged':True,'dashboard_running':True})
+                with self.assertRaises(urllib.error.HTTPError) as error:
+                    self.request(dict(run,action='drive'))
+                self.assertEqual(error.exception.code,409)
+            finally:
+                release.set()
+            deadline=time.monotonic()+3
+            while True:
+                with self.request(get) as response:
+                    snapshot=json.load(response)['result']
+                if not snapshot['dashboard_running'] or time.monotonic()>=deadline:
+                    break
+                time.sleep(.02)
+        self.assertFalse(snapshot['dashboard_running'])
+        self.assertEqual(snapshot['events'][-1]['type'],'execution_request_failed')
+        self.assertEqual(snapshot['events'][-1]['error'],'Test runner unavailable')
 
 class ProviderTests(unittest.TestCase):
     def test_reject_remote_plain_http(self):

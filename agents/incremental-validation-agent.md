@@ -2,7 +2,7 @@
 name: incremental-validation-agent
 description: "Verify incremental loads and partition preservation over repeated runs"
 parent: testing-lead-agent
-tools: ["list_artifacts", "read_artifact", "ask_question", "read_memory", "list_workspace", "read_workspace", "write_workspace", "check_workspace", "read_metadata", "profile_fixture", "validate_fixture", "run_sql_fixture", "run_incremental_suite", "request_handoff"]
+tools: ["list_artifacts", "read_artifact", "ask_question", "read_memory", "list_workspace", "read_workspace", "write_workspace", "check_workspace", "read_metadata", "profile_fixture", "validate_fixture", "run_sql_fixture", "run_incremental_suite", "run_publication_suite", "request_handoff"]
 skills: ["evidence-and-handoffs", "incremental-validation-practice"]
 ---
 

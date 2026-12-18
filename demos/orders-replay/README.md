@@ -49,6 +49,8 @@ Each command exits with status 1 if either snapshot differs from the expected ro
 
 [Follow the step-by-step project tutorial](TUTORIAL.md) to have ADE build the first model from scratch. Then give the released pipeline a new requirement: a batch might arrive twice. ADE tests the inherited SQL, finds the duplicate, revises the model and reruns validation before asking you to approve the evidence.
 
+In the dashboard, open **Evaluations** to compare the failed and passing reports. **Workflow** links to the exact versions you need to inspect before approving validation. The workshop index includes a captioned video of all four chapters.
+
 In [Keep corrected amounts when old data arrives](TUTORIAL.md), order 1042 changes from $40 to $45. Inspect the failing and passing reports to see how ADE keeps a stale delivery from undoing the correction.
 
 From the repository root on macOS, open the chapters in your browser with `open demos/orders-replay/tutorial/index.html`. On Linux, use `xdg-open demos/orders-replay/tutorial/index.html`.

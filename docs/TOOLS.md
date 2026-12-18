@@ -19,6 +19,7 @@
 | `validate_fixture` | Composite uniqueness, required fields and reference membership | Results apply only to supplied fixture |
 | `run_sql_fixture` | Read-only SQLite query over table `fixture` | No attachment or writes; 1,000-row output cap and query time budget |
 | `run_incremental_suite` | Execute a candidate SQL merge against a multi-run CDC contract | Fresh in-memory SQLite only; default candidate is bundled reference SQL |
+| `run_publication_suite` | Replay a gated run, check consumer visibility during rebuild, and reconcile output with recorded state after failure and recovery | Bundled synthetic SQLite example. It does not execute project code. |
 | `propose_lesson` | Store lesson, scope, provenance and counterexample | No automatic promotion |
 
 ## Incremental fixture contract

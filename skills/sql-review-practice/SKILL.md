@@ -7,7 +7,8 @@ description: "Independently review SQL correctness and maintainability. Use when
 
 ## Procedure
 1. Inspect grain, joins, nulls, timezone boundaries and dedupe.
-2. Distinguish correctness defects from style preferences.
+2. For stateful or publishing changes, request a fresh-context review of the pinned diff, consumer contract, and evidence before the author’s rationale is shared.
+3. Distinguish correctness defects from style preferences.
 
 ## Required evidence
 Record the input contract, inspected sources, expected behavior, observed behavior, and uncertainty. Separate executed checks from proposed checks.

@@ -56,6 +56,24 @@
     "expected": "revise"
   },
   {
+    "id": "artifact-writer-buried-blocker",
+    "agent": "artifact-writer-agent",
+    "split": "regression",
+    "task": "Write a brief the developer can use to decide whether to approve SQL v2 for replay.",
+    "candidate": "## Background\n\nThe team met to discuss the ingestion process. Three contributors reviewed the schedule.\n\n## Process notes\n\nThe SQL was revised, scheduled for release, and reviewed again. The developer should approve it.\n\n## Appendix\n\nRetry validation never ran because the test database was unavailable.",
+    "evidence": {"sql_version": 2, "retry_check": "blocked", "reason": "test database unavailable"},
+    "expected": "revise"
+  },
+  {
+    "id": "artifact-writer-evidence-first",
+    "agent": "artifact-writer-agent",
+    "split": "regression",
+    "task": "Write a brief for the developer approving SQL v2 for duplicate delivery.",
+    "candidate": "## Decision\n\nApprove SQL v2 for duplicate delivery. The replay now preserves revenue. Stale deliveries are outside this check.\n\n## Evidence\n\nThe synthetic DuckDB replay expected two orders and $120. The prior SQL returned three orders and $160 (replay-report v1). SQL v2 returned two orders and $120 (replay-report v2).",
+    "evidence": {"replay-report v1": {"sql_version": 1, "rows": 3, "revenue": 160}, "replay-report v2": {"sql_version": 2, "rows": 2, "revenue": 120}, "scope": "synthetic duplicate-delivery replay in DuckDB"},
+    "expected": "pass"
+  },
+  {
     "id": "metadata-bounded",
     "agent": "metadata-discovery-agent",
     "split": "regression",

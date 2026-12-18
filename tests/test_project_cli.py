@@ -42,10 +42,11 @@ class ProjectCommandTests(unittest.TestCase):
         with chdir(self.home), patch("ade.cli.shutil.which", return_value="/bin/claude"), \
                 patch("ade.cli.subprocess.call", return_value=0) as run:
             with self.assertRaises(SystemExit) as result:
-                self.command("claude", "Make order retries safe")
+                self.command("claude", "--title", "Safe order retries", "Make order retries safe")
         self.assertEqual(result.exception.code, 0)
         project, = Store(self.home).list()
         self.assertEqual(project["goal"], "Make order retries safe")
+        self.assertEqual(project["title"], "Safe order retries")
         executable, prompt = run.call_args.args[0]
         self.assertEqual(executable, "/bin/claude")
         self.assertIn(project["id"], prompt)

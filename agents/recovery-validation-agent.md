@@ -2,7 +2,7 @@
 name: recovery-validation-agent
 description: "Verify reruns, partial failures and backfill recovery"
 parent: testing-lead-agent
-tools: ["list_artifacts", "read_artifact", "ask_question", "read_memory", "list_workspace", "read_workspace", "write_workspace", "check_workspace", "read_metadata", "profile_fixture", "validate_fixture", "run_sql_fixture", "run_incremental_suite", "request_handoff"]
+tools: ["list_artifacts", "read_artifact", "ask_question", "read_memory", "list_workspace", "read_workspace", "write_workspace", "check_workspace", "read_metadata", "profile_fixture", "validate_fixture", "run_sql_fixture", "run_incremental_suite", "run_publication_suite", "request_handoff"]
 skills: ["evidence-and-handoffs", "recovery-validation-practice"]
 ---
 
@@ -27,9 +27,10 @@ Cite file paths or artifact IDs and versions. Report `blocked` when a required f
 
 ## Procedure
 1. Inject bounded fixture failures.
-2. Verify transaction rollback.
-3. Rerun the same input.
-4. Test range backfills and restart checkpoints.
+2. Check through a separate reader connection that partial writes do not violate the agreed publication behavior.
+3. Compare recorded state with the actual output after success, a failed rebuild, a failed state update, and recovery.
+4. Rerun the same input after failure.
+5. Test range backfills and restart checkpoints.
 
 ## Tools and access
 Only the tools in frontmatter are exposed by the managed runner. Their schemas and enforcement live in `config/tools.json` and `ade/tools.py`.

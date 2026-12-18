@@ -1,16 +1,33 @@
 """One command boundary shared by human CLI and local HTTP UI."""
-from .store import Store, AGENTS, WORKFLOW, missing_validation, add_job, event, require, uid
+from pathlib import Path
+from shlex import join
+
+from .store import Store, AGENTS, WORKFLOW, missing_validation, add_job, event, require, uid, project_title
 from .orchestration import runnable_jobs
 from .runtime import claim, packet, completion, tool_call, run_next, drive
 from .worktrees import repo_root
 from .trace import attempt_record
+from .evaluation import evaluator_benchmark
+from .validation_evidence import CHECK_KINDS, add_requirement, check_status, record_evidence, withdraw_requirement
 
 class Service:
     def __init__(self,store,source=None,metadata=None): self.store=store; self.source=source; self.metadata=metadata
     def call(self,x):
         require(isinstance(x,dict),'JSON object required'); action=x.get('action'); s=self.store; pid=x.get('project_id')
-        if action=='list': return [{'id':p['id'],'goal':p['goal'],'worktree':p.get('worktree'),'stage':p['stage'],'status':p['status'],'profile':p['profile'],'updated_at':p['updated_at'],'attention':sum(q['answer'] is None for q in p['questions'])+sum(c['status']!='resolved' for r in p['reviews'] if r['status']=='submitted' for c in r['comments'])} for p in s.list()]
+        if action=='list': return [{'id':p['id'],'goal':p['goal'],'title':p.get('title') or project_title(p['goal']),'worktree':p.get('worktree'),'stage':p['stage'],'status':p['status'],'profile':p['profile'],'updated_at':p['updated_at'],'attention':sum(q['answer'] is None for q in p['questions'])+sum(c['status']!='resolved' for r in p['reviews'] if r['status']=='submitted' for c in r['comments'])} for p in s.list()]
         if action=='catalog': return {'agents':list(AGENTS.values()),'workflow':WORKFLOW}
+        if action=='evaluation_benchmark': return evaluator_benchmark()
+        if action=='terminal_commands':
+            project=s.get(pid)
+            command=['uv','run','--locked','ade','--home',str(s.home)]
+            for option, path in (('--source',self.source),('--metadata',self.metadata)):
+                if path:
+                    command.extend([option,str(Path(path).expanduser().resolve())])
+            return {
+                'claude':join([*command,'claude','--project',project['id']]),
+                'continue':join([*command,'continue',project['id']]),
+                'path':join([*command,'path',project['id']]) if project.get('worktree') else None,
+            }
         if action=='profile_change': return s.change_profile(pid,x['profile'],x['reason'])
         if action=='derive': return s.derive(pid,x['goal'],x.get('profile'),x.get('copy_artifacts',False))
         if action=='ask_standalone':
@@ -22,11 +39,24 @@ class Service:
             text,calls,_,usage=Provider().send(system,[{'role':'user','content':x['text']}],[])
             require(not calls,'Standalone asks cannot use tools')
             return {'answer':text,'usage':usage,'persisted':False}
-        if action=='create': return s.create(x['goal'],x.get('profile'),x.get('evaluation_policy','on_request'), repo=repo_root(self.source))
+        if action=='create': return s.create(x['goal'],x.get('profile'),x.get('evaluation_policy','on_request'),
+                                             repo=repo_root(self.source),title=x.get('title'))
+        if action=='rename': return s.rename(pid,x['title'])
+        if action=='require_validation':
+            return add_requirement(s,pid,x['kind'],x['paths'],x['scenario'],x['expected'],x['environment'])
+        if action=='record_validation':
+            return record_evidence(s,pid,x['check_id'],x['inputs'],x['status'],x['environment'],x['observed'],x['reference'])
+        if action=='withdraw_validation':
+            return withdraw_requirement(s,pid,x['check_id'],x['reason'])
         if action=='get':
             project = s.get(pid)
+            if x.get('if_updated_at') == project['updated_at']:
+                return {'unchanged': True}
+            project.setdefault('title', project_title(project['goal']))
             project['runnable_jobs'] = [j['id'] for j in runnable_jobs(project)]
             project['missing_validation'] = missing_validation(project)
+            project['validation_requirements'] = check_status(project)
+            project['validation_kinds'] = CHECK_KINDS
             return project
         if action=='attempt': return attempt_record(s.get(pid), x['attempt_id'])
         if action=='answer': return s.answer(pid,x['question_id'],x['answer'])

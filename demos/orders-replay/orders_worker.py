@@ -71,6 +71,7 @@ def run_job(packet, tool):
     stage = ctx["project_stage"]
     task = ctx["task"]
     fields = {}
+    summary = None
 
     def read(ref):
         return tool("read_artifact", artifact_id=ref["artifact_id"], version=ref["version"])["body"]
@@ -190,6 +191,9 @@ def run_job(packet, tool):
         evidence=dict(sql=ref,report=data)
         fields.update(validation_outcome='needs_fix' if failed else 'passed',evidence=[evidence])
         body=json.dumps(evidence,indent=2)
+        checkpoint, observed = list(data.items())[-1]
+        summary = (f"SQL v{ref['version']} · {checkpoint.replace('_', ' ').capitalize()}: "
+                   f"{len(observed['rows'])} rows, ${observed['revenue']} revenue.")
         if failed:
             tool('request_handoff',target='development-lead-agent',kind='consultation',
                  task=CORRECTION_REASON if corrections else 'Replay duplicated order 1042. Route the correction through build review.',
@@ -243,5 +247,5 @@ def run_job(packet, tool):
             body = 'Replaying the correction and receiving an older version both preserved $125. Conflicting amounts for the same source version remain untested.'
     else:
         raise ValueError('Unexpected tutorial assignment: '+role+' / '+task)
-    return dict(status="complete", summary=task if role == "documentation-writer" else body.splitlines()[0][:180],
+    return dict(status="complete", summary=summary or (task if role == "documentation-writer" else body.splitlines()[0][:180]),
                 artifact=body, questions=[], feedback_responses=[], **({"evidence": []} | fields))

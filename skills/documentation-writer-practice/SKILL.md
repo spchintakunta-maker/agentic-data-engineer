@@ -6,16 +6,15 @@ description: "Write concise technical documentation and human review packets. Us
 # Review packet and documentation
 
 ## Procedure
-1. Lead with outcome and changes.
-2. Link diffs and evidence.
-3. List unresolved decisions.
-4. Avoid unsupported completion claims.
+1. For a review packet, open with the decision, consequence, and the exact diff or artifact version to inspect. put unresolved risks before background.
+2. For a guide or runbook, lead with the reader’s goal and first action. state prerequisites, expected results, and how to tell when to stop or escalate.
+3. Link to the executed checks and say what they covered. keep proposed or blocked checks separate and put reference material after the steps.
 
 ## Required evidence
 Record the input contract, inspected sources, expected behavior, observed behavior, and uncertainty. Separate executed checks from proposed checks.
 
 ## Acceptance
-A reviewer can identify the decision, consequence and evidence without reading every agent log.
+A reviewer can identify the decision and exact evidence from the opening, or begin the documented task from its first actionable step.
 
 ## Failure handling
 If evidence contradicts the contract, report the precise discrepancy. If evidence is absent, return blocked with a specific question or missing tool. Never rewrite the acceptance criteria to make the implementation pass.

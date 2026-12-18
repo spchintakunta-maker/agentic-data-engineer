@@ -167,4 +167,12 @@ When a builder completes an accepted assignment that wrote a workspace file, ADE
 
 The worker reads the pinned versions and returns `validation_outcome` (`passed` or `needs_fix`) with evidence, or blocks the task if the check cannot run. A failing specialist routes its finding to the testing lead. The lead sends a versioned handoff to development. Consultation and repair jobs can take turns during Build. When the builder publishes a revision, testing receives the new version. The attempt record preserves the inputs used for each check.
 
+### Required checks for stateful changes
+
+During design, agree on which scenarios would block approval. In **Evaluations → Required validation**, add the scenarios with their published workspace paths, expected behavior, and required execution environment. For example, a replay test may need the model and orchestration files, a gated run followed by a passing run, and an isolated warehouse with the same write privileges as the deployment.
+
+After the files are published, record the result and run reference against the displayed versions. ADE blocks validation and release while a required check is missing, failed, blocked, or tied to a previous version. Changes to evidence reopen validation and make prior validation and release approvals stale. Withdraw a requirement only when its scope changes. ADE records the reason and preserves the history.
+
+For consumed tables, verify what a separate reader sees during a rebuild and after an interrupted write. Compare the published version with the state record after recovery, including when the recorder fails. The `run_publication_suite` tool illustrates these checks with bundled SQLite code. It does not run the project’s code. Record warehouse or CI evidence separately. Fresh-context and repository bot review can also be required. An authorized human records their results. ADE does not launch review bots or verify external run references.
+
 Final validation approval still belongs to the human. ADE checks that required validation evidence covers current versions before accepting approval or moving to Release. Existing completed projects retain their history. Early scheduling does not start a worker process by itself: managed execution needs a running drive, or an external worker must claim the next task.

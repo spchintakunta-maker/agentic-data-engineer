@@ -41,6 +41,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline:3px solid
 .receipt td { font-family:monospace; }.receipt :is(th,td):last-child { text-align:right; }
 .receipt tfoot :is(th,td) { border:0; padding-top:1rem; }.receipt tfoot td { color:#addfc8; font-size:1.45rem; }
 .catalog section { margin-bottom:3rem; }.catalog h2 { font-size:2.5rem; margin:0; }.section-intro { margin:.6rem 0 1.4rem; }
+.workshop-preview video { display:block; width:100%; height:auto; aspect-ratio:8 / 5; border:1px solid var(--line, #3c5356); border-radius:12px; background:#132d3c; }
 .course-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
 .course { --accent:#216362; --tint:#edf5ee; position:relative; display:block; color:var(--ink); background:linear-gradient(115deg,var(--tint),#fff 75%); border:1px solid var(--line); border-left:5px solid var(--accent); border-radius:.65rem; padding:1.35rem 3rem 1.35rem 1.35rem; text-decoration:none; }
 .course.enhance { --accent:#8a5520; --tint:#fbf0df; }.course.discover { --accent:#4e6391; --tint:#edf0fc; }.course.corrections { --accent:#854b60; --tint:#faecf1; }

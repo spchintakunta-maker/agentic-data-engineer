@@ -9,9 +9,10 @@ Every `python3 -m ade call` emits one JSON envelope: `{"ok":true,"result":...}` 
 | `profile_change` | `project_id`, `profile`, `reason` | Archive old jobs and restart approval gates |
 | `derive` | `project_id`, `goal`; optional `profile`, `copy_artifacts` | New linked project with no inherited approvals |
 | `ask_standalone` | `text`; optional `agent` | No-artifact advisory call; no tools or data reads |
-| `create` | `goal`; optional `profile` | Create a project and ordered stage jobs |
+| `create` | `goal`; optional `profile`, `title` | Create a project and its first assignment |
+| `rename` | `project_id`, `title` | Set the display title and preserve the project goal |
 | `list` | none | Project summaries |
-| `get` | `project_id` | Full current project state |
+| `get` | `project_id`; optional `if_updated_at` | Current state, or an unchanged response when the timestamp matches |
 | `catalog` | none | Role and workflow definitions |
 | `ask` | `project_id`, `text` | Record a message and queue the coordinator |
 | `answer` | `project_id`, `question_id`, `answer` | Resolve one unanswered question |
@@ -26,6 +27,9 @@ Every `python3 -m ade call` emits one JSON envelope: `{"ok":true,"result":...}` 
 | `review_submit` | `project_id`, `review_id`, `decision`, `quote` | Freeze and route a batch |
 | `resolve` | `project_id`, `comment_id` | Human resolves an addressed comment |
 | `approve` | `project_id`, `stage`, `quote` | Human approval of a complete current gate |
+| `require_validation` | `project_id`, `kind`, `paths`, `scenario`, `expected`, `environment` | Require evidence against published workspace paths before validation and release |
+| `record_validation` | `project_id`, `check_id`, `inputs`, `status`, `environment`, `observed`, `reference` | Record human-reviewed evidence. Submit the exact `inputs` from `get.validation_requirements` and a `passed`, `failed`, or `blocked` result. |
+| `withdraw_validation` | `project_id`, `check_id`, `reason` | Withdraw a requirement and retain the decision and evidence in the audit trail |
 | `advance` | `project_id` | Advance only if all stage conditions pass |
 | `pause`, `resume`, `recover` | `project_id` | Control execution; recovery requires pause |
 | `retry` | `project_id`, `job_id`, `reason` | Human resets a failed/blocked job's attempt budget |
@@ -51,6 +55,8 @@ Review decisions: `request_changes`, `questions`, `approve`. A review with comme
 `status` is `complete` or `blocked`. Complete means the worker's deliverable is ready for evaluation, not that the stage is approved. Generated executable files are written with `write_workspace`; the completion artifact explains them.
 
 A question has `text`, 2–3 string `options`, and `recommended` equal to one option. Any new question blocks the job pending a human answer. A feedback response has `comment_id`, `response`, and `evidence`; every assigned comment needs a response before completion.
+
+The coordinator may return an optional `project_title` of up to 80 characters during requirements. ADE uses it after accepting the completion. A title set by the user takes priority, and the project goal stays intact.
 
 An evaluator additionally returns:
 

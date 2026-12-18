@@ -20,7 +20,7 @@
 <article>
 <h3>3. Approve requirements</h3>
 <p>This records your quoted statement as the requirements approval. The next <code>ade continue</code> starts discovery.</p>
-<aside class="review"><h4>Review the artifact</h4><p>Agents → coordinator-agent → Open agent → Artifacts → Intake summary and proposed agent assignments</p><blockquote>Keep one row per order_id. Replaying batch 2 must preserve both rows and $120 revenue.</blockquote><p>Make sure the requirement includes running batch 2 twice. Checking only the first load repeats the original acceptance test.</p><p><b>Hold approval if</b> the requirement covers only a first load and says nothing about repeating batch 2.</p></aside>
+<aside class="review"><h4>Review the artifact</h4><p>Workflow → Requirements → Intake summary and proposed agent assignments</p><blockquote>Keep one row per order_id. Replaying batch 2 must preserve both rows and $120 revenue.</blockquote><p>Make sure the requirement includes running batch 2 twice. Checking only the first load repeats the original acceptance test.</p><p><b>Hold approval if</b> the requirement covers only a first load and says nothing about repeating batch 2.</p></aside>
 <div class="command"><pre><code>ade approve requirements &#x27;Replaying batch 2 must preserve both orders and $120.&#x27;</code></pre>
 <button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
 </article>
@@ -34,7 +34,7 @@
 <article>
 <h3>5. Approve design</h3>
 <p>This records your approval of the order key and the before-and-after checks. The next <code>ade continue</code> lets the development lead and planner assign the work.</p>
-<aside class="review"><h4>Review the artifact</h4><p>Agents → architect-agent → Open agent → Artifacts → Architecture spine and consistency review</p><blockquote>Use one row per order_id. Replace an existing order on retry and compare both snapshots.</blockquote><p>Follow the final contract under Work. If a retry simply appends order 1042 again, the proposed design will overcount revenue.</p><p><b>Hold approval if</b> the design would append another copy of an existing order on retry.</p></aside>
+<aside class="review"><h4>Review the artifact</h4><p>Workflow → Design → Architecture spine and consistency review</p><blockquote>Use one row per order_id. Replace an existing order on retry and compare both snapshots.</blockquote><p>Follow the final contract under Work. If a retry simply appends order 1042 again, the proposed design will overcount revenue.</p><p><b>Hold approval if</b> the design would append another copy of an existing order on retry.</p></aside>
 <div class="command"><pre><code>ade approve design &#x27;Use order_id as the key and compare rows and total revenue.&#x27;</code></pre>
 <button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
 </article>
@@ -48,7 +48,7 @@
 <article>
 <h3>7. Approve the retry test plan</h3>
 <p>This records your approval of the builder and reviewer assignments. The next command will use that plan to build and test the first version.</p>
-<aside class="review"><h4>Review the artifact</h4><p>Agents → task-planner-agent → Open agent → Artifacts → Task plan with acceptance tests and dependencies</p><blockquote>Build the orders model, then review its exact version.</blockquote><p>This short plan describes the dependency. In Workflow, confirm the SQL reviewer follows the builder. A review of an unspecified version cannot support a later release.</p><p><b>Hold approval if</b> the plan checks row counts before retry but never repeats the delivery.</p></aside>
+<aside class="review"><h4>Review the artifact</h4><p>Workflow → Task plan → Task plan with acceptance tests and dependencies</p><blockquote>Build the orders model, then review its exact version.</blockquote><p>This short plan describes the dependency. In Workflow, confirm the SQL reviewer follows the builder. A review of an unspecified version cannot support a later release.</p><p><b>Hold approval if</b> the plan checks row counts before retry but never repeats the delivery.</p></aside>
 <div class="command"><pre><code>ade approve task-plan &#x27;Build and independently review the model using a repeated batch.&#x27;</code></pre>
 <button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
 </article>
@@ -57,12 +57,12 @@
 <p>With the plan approved, this single command runs the whole repair loop. Testing repeats batch 2, finds order 1042 twice and sends the finding to development. The reviewer requests a revision, the builder changes the SQL, and testing reruns the check. You can watch Activity as it happens.</p>
 <div class="command"><pre><code>ade continue</code></pre>
 <button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
-<p><strong>Check your result.</strong> In the dashboard, look for testing-lead · needs_fix, a second SQL builder attempt, then testing-lead · passed. At the validate gate, compare the failed $160 snapshot with the passing $120 snapshot. You approve the evidence after the fix.</p>
+<p><strong>Check your result.</strong> Open <b>Evaluations</b> to compare the <b>Needs fix</b> and <b>Passed</b> reports. In <b>Workflow → Build</b>, find the SQL builder’s second attempt. At the validate gate, compare the failed $160 snapshot with the passing $120 snapshot. You approve the evidence after the fix.</p>
 </article>
 <article>
 <h3>9. Accept validation</h3>
 <p>This saves your decision that version 2 passed validation. The next <code>ade continue</code> sends the project to release preparation.</p>
-<aside class="review"><h4>Review the artifact</h4><p>Agents → testing-lead-agent → Open agent → Artifacts → Coverage and validation summary</p><blockquote>SQL v1 after_retry → $160; SQL v2 after_retry → $120</blockquote><p>For a shortcut, open Workflow → Build. On the testing-lead-agent tasks named “Validate the published build files”, use Artifact v1 on Attempt 1 and Artifact v2 on Attempt 2. Compare before_retry and after_retry. In version 1 find the extra [1042, 40]. In version 2 verify its absence and confirm order 1010 remains.</p><p><b>Hold approval if</b> the passing report references a different SQL version or either order changes on retry.</p></aside>
+<aside class="review"><h4>Review the artifact</h4><p>Evaluations → Validation reports and tool results → Open report</p><blockquote>SQL v1 after_retry → $160; SQL v2 after_retry → $120</blockquote><p>For a shortcut, open Workflow → Build. On the testing-lead-agent tasks named “Validate the published build files”, use Artifact v1 on Attempt 1 and Artifact v2 on Attempt 2. Compare before_retry and after_retry. In version 1 find the extra [1042, 40]. In version 2 verify its absence and confirm order 1010 remains.</p><p><b>Hold approval if</b> the passing report references a different SQL version or either order changes on retry.</p></aside>
 <div class="command"><pre><code>ade approve validate &#x27;Both version 2 snapshots contain the same two orders and $120.&#x27;</code></pre>
 <button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
 </article>
@@ -76,7 +76,7 @@
 <article>
 <h3>11. Accept the local release</h3>
 <p>This records your acceptance of the local release and its documentation. The final <code>ade continue</code> runs the retrospective.</p>
-<aside class="review"><h4>Review the artifact</h4><p>Agents → documentation-writer-agent → Open agent → Artifacts → Review packet and documentation</p><blockquote>Orders replay on-call runbook</blockquote><p>Use the Work tab, find the job “Publish the on-call runbook”, and click Open artifact to pick the right document. Look for the expected rows and attached evidence from the version you reviewed.</p><p><b>Hold approval if</b> the handover cites the first-load evidence instead of the passing replay report.</p></aside>
+<aside class="review"><h4>Review the artifact</h4><p>Workflow → Release → Review packet and documentation</p><blockquote>Orders replay on-call runbook</blockquote><p>Use the Work tab, find the job “Publish the on-call runbook”, and click Open artifact to pick the right document. Look for the expected rows and attached evidence from the version you reviewed.</p><p><b>Hold approval if</b> the handover cites the first-load evidence instead of the passing replay report.</p></aside>
 <div class="command"><pre><code>ade approve release &#x27;I reviewed the passing evidence, pipeline guide and runbook.&#x27;</code></pre>
 <button class="copy" type="button" aria-label="Copy command" title="Copy command"></button></div><span class="copy-status" role="status"></span>
 </article>
