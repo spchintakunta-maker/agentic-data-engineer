@@ -1,4 +1,5 @@
 """One CrewAI agent per ADE job. ADE owns memory, tool permissions and completion."""
+from contextlib import contextmanager
 import json
 import os
 
@@ -6,8 +7,9 @@ from .store import AGENTS, WORKFLOW, event, require
 
 
 def load_framework():
-    os.environ.setdefault("CREWAI_DISABLE_TELEMETRY", "true")
-    os.environ.setdefault("CREWAI_TRACING_ENABLED", "false")
+    # Set these before importing CrewAI, which initializes its telemetry on import.
+    os.environ["CREWAI_DISABLE_TELEMETRY"] = "true"
+    os.environ["CREWAI_TRACING_ENABLED"] = "false"
     try:
         from crewai import Agent, BaseLLM
         from crewai.tools import tool
@@ -16,6 +18,19 @@ def load_framework():
     return Agent, BaseLLM, tool
 
 
+@contextmanager
+def _untraced_execution():
+    from crewai.execution import begin_execution, end_execution
+
+    # A scoped opt-out also skips the first-run trace listener for standalone tasks.
+    token = begin_execution(tracing=False)
+    try:
+        yield
+    finally:
+        end_execution(token)
+
+
+@_untraced_execution()
 def run_job(framework, provider, store, packet, source, metadata):
     from .runtime import leased, tool_call
 

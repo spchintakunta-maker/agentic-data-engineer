@@ -48,6 +48,8 @@ Workflow state belongs to this workbench. An execution client receives a scoped 
 
 ## CrewAI and task context
 
+ADE disables CrewAI tracing and telemetry for managed jobs, even if the shell enables them. ADE still records job and tool activity in the local project database for review.
+
 ADE uses the same role catalog for CrewAI and external workers. Edit a role’s goal, output, procedure and review criterion in [config/roles.json](../config/roles.json). Run `python3 scripts/build_catalog.py` to regenerate the catalog and role guides. The generator assigns tool permissions. The CrewAI adapter reads each role’s goal and deliverable from that catalog, loads its instructions and allowed tools, and creates one Agent and one executable Task for the claimed job.
 
 A planner links the review to a specific build job using `depends_on`. ADE saves that link in SQLite. The adapter loads each prerequisite’s recorded result into CrewAI Task.context. Only the claimed task runs. A reviewer receives the summary and artifact version and can call `read_artifact` for the full text. This also works when Claude Code or Codex wrote the artifact. The project packet still includes project questions, artifact listings and applicable memory.
